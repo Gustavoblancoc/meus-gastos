@@ -288,6 +288,14 @@ test.describe('leitor de nota fiscal', () => {
     await expect(page.locator('#data')).toHaveValue('2026-12-03');
   });
 
+  test('foto difícil: sombra, papel apagado, desfoque e fundo colorido', async ({ page }) => {
+    await lerNota(page, 'restaurante-sombra-apagada.jpg');
+    await expect(page.locator('#valor')).toHaveValue('R$ 42,40');
+    await expect(page.locator('input[name="forma"][value="credito"]')).toBeChecked();
+    await expect(page.locator('#data')).toHaveValue('2026-12-05');
+    await expect(page.locator('#desc')).toHaveValue('Almoço · Restaurante Sabor Caseiro');
+  });
+
   test('avisa quando a mesma nota é lançada duas vezes', async ({ page }) => {
     await lerNota(page, 'pizzaria-credito.jpg');
     await page.locator('#salvar').click();

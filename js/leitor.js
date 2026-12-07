@@ -42,28 +42,155 @@ function desenhar(img, larguraMax) {
   return c;
 }
 
-// Cinza + contraste automático: o papel térmico das notas costuma sair apagado na foto.
-function prepararParaTexto(img) {
-  const c = desenhar(img, 2000);
+/* ---------- preparo da foto ---------- */
+
+const cinzaDe = (px, n) => {
+  const g = new Float32Array(n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) g[j] = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000;
+  return g;
+};
+
+// Acha a nota na foto: papel é claro e sem cor; mesa, tecido e mãos têm cor ou são escuros.
+// Devolve o retângulo da nota (com uma margem) ou null se não tiver certeza.
+export function acharPapel(px, w, h) {
+  // 1) Aprende a cor do fundo pelas bordas da foto (onde quase nunca está a nota).
+  //    Usa a "cor pura" (proporção de vermelho, verde e azul), que não muda com sombra.
+  const croma = (i) => {
+    const soma = px[i] + px[i + 1] + px[i + 2] + 1;
+    return [px[i] / soma, px[i + 1] / soma, px[i + 2] / soma];
+  };
+  const bordas = [];
+  const passo = Math.max(1, Math.round(Math.min(w, h) / 60));
+  for (let x = 0; x < w; x += passo) for (const y of [1, h - 2]) bordas.push(croma((y * w + x) * 4));
+  for (let y = 0; y < h; y += passo) for (const x of [1, w - 2]) bordas.push(croma((y * w + x) * 4));
+  const mediana = (k) => bordas.map((c) => c[k]).sort((a, b) => a - b)[bordas.length >> 1];
+  const fundo = [mediana(0), mediana(1), mediana(2)];
+  // Se o fundo já é cinza/branco como papel, não dá para separar pela cor: lê a foto inteira.
+  const fundoNeutro = Math.max(...fundo) - Math.min(...fundo) < 0.06;
+  if (fundoNeutro) return null;
+
+  // 2) Papel = cor diferente do fundo e quase neutra (branco, creme ou cinza da sombra).
+  const papel = new Uint8Array(w * h);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) {
+    if (Math.max(px[i], px[i + 1], px[i + 2]) < 35) continue; // escuro demais para saber a cor
+    const [r, g, b] = croma(i);
+    const distFundo = Math.hypot(r - fundo[0], g - fundo[1], b - fundo[2]);
+    const neutro = Math.max(r, g, b) - Math.min(r, g, b) < 0.2;
+    papel[j] = distFundo > 0.07 && neutro ? 1 : 0;
+  }
+  const col = new Float32Array(w), lin = new Float32Array(h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (papel[y * w + x]) { col[x]++; lin[y]++; }
+  // Maior trecho contínuo de colunas/linhas com bastante papel.
+  const faixa = (arr, total, corte) => {
+    let melhor = [0, -1], ini = -1;
+    for (let i = 0; i <= arr.length; i++) {
+      const ok = i < arr.length && arr[i] / total > corte;
+      if (ok && ini < 0) ini = i;
+      if (!ok && ini >= 0) { if (i - 1 - ini > melhor[1] - melhor[0]) melhor = [ini, i - 1]; ini = -1; }
+    }
+    return melhor;
+  };
+  const [x0, x1] = faixa(col, h, 0.25);
+  if (x1 - x0 < w * 0.12) return null;
+  // Conta linhas só dentro das colunas da nota.
+  const lin2 = new Float32Array(h);
+  for (let y = 0; y < h; y++) for (let x = x0; x <= x1; x++) if (papel[y * w + x]) lin2[y]++;
+  const [y0, y1] = faixa(lin2, x1 - x0 + 1, 0.4);
+  if (y1 - y0 < h * 0.15) return null;
+  const area = (x1 - x0) * (y1 - y0);
+  if (area > w * h * 0.92) return null; // a nota já ocupa a foto toda
+  const mx = Math.round((x1 - x0) * 0.04), my = Math.round((y1 - y0) * 0.02);
+
+  // Contorno da nota linha a linha (onde o papel começa e termina), para apagar o fundo em volta.
+  const esq = new Int16Array(h).fill(-1), dir = new Int16Array(h).fill(-1);
+  for (let y = y0; y <= y1; y++) {
+    let a = -1, b = -1;
+    for (let x = x0; x <= x1; x++) if (papel[y * w + x]) { if (a < 0) a = x; b = x; }
+    esq[y] = a; dir[y] = b;
+  }
+  // Suaviza o contorno (mediana das linhas vizinhas), para uma linha falhada não cortar texto.
+  const suave = (arr) => {
+    const out = new Int16Array(h).fill(-1);
+    for (let y = y0; y <= y1; y++) {
+      const viz = [];
+      for (let k = Math.max(y0, y - 6); k <= Math.min(y1, y + 6); k++) if (arr[k] >= 0) viz.push(arr[k]);
+      if (viz.length) out[y] = viz.sort((m, n) => m - n)[viz.length >> 1];
+    }
+    return out;
+  };
+  return {
+    x: Math.max(0, x0 - mx), y: Math.max(0, y0 - my),
+    w: Math.min(w, x1 + mx) - Math.max(0, x0 - mx), h: Math.min(h, y1 + my) - Math.max(0, y0 - my),
+    esq: suave(esq), dir: suave(dir), larguraMini: w,
+  };
+}
+
+// Tira a sombra: divide cada ponto pela iluminação da região em volta (média borrada).
+// Assim o papel fica branco por igual e o texto preto, com ou sem sombra por cima.
+export function tirarSombra(g, w, h, raio) {
+  const W = w + 1;
+  const integral = new Float64Array(W * (h + 1));
+  for (let y = 1; y <= h; y++) {
+    let linha = 0;
+    for (let x = 1; x <= w; x++) {
+      linha += g[(y - 1) * w + (x - 1)];
+      integral[y * W + x] = integral[(y - 1) * W + x] + linha;
+    }
+  }
+  const out = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) {
+    const ya = Math.max(0, y - raio), yb = Math.min(h, y + raio + 1);
+    for (let x = 0; x < w; x++) {
+      const xa = Math.max(0, x - raio), xb = Math.min(w, x + raio + 1);
+      const soma = integral[yb * W + xb] - integral[ya * W + xb] - integral[yb * W + xa] + integral[ya * W + xa];
+      const media = soma / ((yb - ya) * (xb - xa));
+      // Texto = bem mais escuro que a média em volta. O resto vira papel branco.
+      const v = (g[y * w + x] / Math.max(media, 1)) * 255;
+      out[y * w + x] = v > 235 ? 255 : Math.max(0, (v - 70) * (255 / 165));
+    }
+  }
+  return out;
+}
+
+function recortar(img) {
+  // Procura a nota numa versão pequena da foto (rápido) e recorta na grande.
+  const mini = desenhar(img, 500);
+  const d = mini.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, mini.width, mini.height);
+  const caixa = acharPapel(d.data, d.width, d.height);
+  if (!caixa) return { sx: 0, sy: 0, sw: img.width, sh: img.height, contorno: null };
+  const k = img.width / mini.width;
+  return {
+    sx: Math.round(caixa.x * k), sy: Math.round(caixa.y * k), sw: Math.round(caixa.w * k), sh: Math.round(caixa.h * k),
+    contorno: { esq: caixa.esq, dir: caixa.dir, k },
+  };
+}
+
+// Deixa a nota pronta para ler: recorta, aumenta letras pequenas e tira a sombra.
+export function prepararParaTexto(img) {
+  const { sx, sy, sw, sh, contorno } = recortar(img);
+  // Nota com ~1500 px de largura: letras grandes o bastante para o leitor, sem pesar demais.
+  const escala = Math.min(3, Math.max(0.3, 1500 / sw));
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw * escala);
+  c.height = Math.min(Math.round(sh * escala), 6000);
   const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   const dados = ctx.getImageData(0, 0, c.width, c.height);
-  const px = dados.data;
-  const hist = new Uint32Array(256);
-  for (let i = 0; i < px.length; i += 4) {
-    const y = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000;
-    px[i] = y;
-    hist[y | 0]++;
+  const n = c.width * c.height;
+  const limpo = tirarSombra(cinzaDe(dados.data, n), c.width, c.height, Math.round(c.width / 30));
+  if (contorno) {
+    // Tudo o que fica fora do papel (mesa, tecido, mão) vira branco: o leitor não tenta "ler" a textura.
+    const folga = 3; // em pixels da versão pequena: não corta letras encostadas na borda
+    for (let y = 0; y < c.height; y++) {
+      const ym = Math.min(contorno.esq.length - 1, Math.round((sy + y / escala) / contorno.k));
+      const e = contorno.esq[ym], d = contorno.dir[ym];
+      const xa = e < 0 ? c.width : Math.max(0, Math.round(((e - folga) * contorno.k - sx) * escala));
+      const xb = d < 0 ? -1 : Math.min(c.width - 1, Math.round(((d + folga) * contorno.k - sx) * escala));
+      for (let x = 0; x < c.width; x++) if (x < xa || x > xb) limpo[y * c.width + x] = 255;
+    }
   }
-  const total = px.length / 4;
-  let acum = 0, min = 0, max = 255;
-  for (let v = 0; v < 256; v++) { acum += hist[v]; if (acum > total * 0.02) { min = v; break; } }
-  acum = 0;
-  for (let v = 255; v >= 0; v--) { acum += hist[v]; if (acum > total * 0.02) { max = v; break; } }
-  const faixa = Math.max(1, max - min);
-  for (let i = 0; i < px.length; i += 4) {
-    const v = Math.max(0, Math.min(255, ((px[i] - min) * 255) / faixa));
-    px[i] = px[i + 1] = px[i + 2] = v;
-  }
+  for (let i = 0, j = 0; j < n; i += 4, j++) dados.data[i] = dados.data[i + 1] = dados.data[i + 2] = limpo[j];
   ctx.putImageData(dados, 0, 0);
   return c;
 }

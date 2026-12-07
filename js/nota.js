@@ -8,13 +8,15 @@ export const normalizar = (s) =>
   String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 
 // Leitura de câmera confunde letras e números. Corrige só dentro de trechos que parecem valores.
+// Não mexe em letras grudadas em palavras (o "l" de "Subtotal" não vira 1).
 function corrigirNumeros(linha) {
-  return linha.replace(/[\dOoIlSB][\dOoIlSB.,\s]*[.,]\s?[\dOoIlSB]{2}\b/g, (m) =>
+  return linha.replace(/(?<!\p{L})(?=[\dOoIlSB.,]*\d)[\dOoIlSB][\dOoIlSB.,]*[.,]\s?[\dOoIlSB]{2}(?!\p{L})/gu, (m) =>
     m.replace(/[Oo]/g, '0').replace(/[Il]/g, '1').replace(/S/g, '5').replace(/B/g, '8'));
 }
 
 // "1.234,56" / "1 234,56" / "87.50" / "87,5O" -> centavos
-const RE_VALOR = /(\d{1,3}(?:[.\s]\d{3})+|\d+)\s?[,.]\s?(\d{2})(?!\d)/g;
+// Milhar só com ponto: "1 262,00" costuma ser quantidade + valor, não mil e duzentos.
+const RE_VALOR = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)\s?[,.]\s?(\d{2})(?!\d)/g;
 function valoresDaLinha(linha) {
   const out = [];
   for (const m of corrigirNumeros(linha).matchAll(RE_VALOR)) {
@@ -31,6 +33,7 @@ const linhasDe = (texto) => String(texto ?? '').split(/\r?\n/).map((l) => l.trim
 // Palavras que indicam o valor final, da mais confiável para a menos.
 const CHAVES_TOTAL = [
   /VALOR\s*A\s*PAGAR/,
+  /\bA\s*PAGAR\b/,
   /VALOR\s*PAGO/,
   /VALOR\s*TOTAL/,
   /TOTAL\s*(?:R\s*\$|A\s*PAGAR|GERAL|DA\s*NOTA|DO\s*CUPOM)/,
@@ -39,20 +42,56 @@ const CHAVES_TOTAL = [
 // Linhas com "total" que NÃO são o valor da compra.
 const NAO_E_TOTAL = /ITENS|ITEM|TRIBUTO|IMPOSTO|LEI\s*12|IBPT|DESCONTO|ACRESCIMO|TROCO|SUBTOTAL|QTD|QUANT|APROX/;
 
+// Em linhas de total, a câmera às vezes some com a vírgula: "R$ 26200" quer dizer R$ 262,00.
+function valoresDeTotal(linha) {
+  const comVirgula = valoresDaLinha(linha);
+  if (comVirgula.length) return comVirgula;
+  const out = [];
+  for (const m of corrigirNumeros(linha).matchAll(/(?<![\d.,])(\d{3,9})(?![\d.,])/g)) out.push(Number(m[1]));
+  return out;
+}
+
+// Linhas onde o valor final costuma se repetir: total, a pagar, pago e a linha da forma de pagamento.
+const LINHA_DE_VALOR_FINAL = /TOTAL|PAGAR|PAGO|CARTAO|CREDITO|DEBITO|DINHEIRO|PIX|VALE|REFEICAO|ALIMENTACAO/;
+
+// Confere o total com os outros valores da nota. Se a leitura picotou um número
+// ("26,00" no lugar de "262,00") e o valor certo aparece em outras linhas, fica com o certo.
+function conferirTotal(escolhido, linhas, norm) {
+  const contagem = new Map();
+  norm.forEach((n, i) => {
+    if (!LINHA_DE_VALOR_FINAL.test(n) || NAO_E_TOTAL.test(n.replace(/SUBTOTAL/, ''))) return;
+    for (const v of valoresDeTotal(linhas[i])) contagem.set(v, (contagem.get(v) || 0) + 1);
+  });
+  const contido = (curto, longo) => {
+    const a = String(curto), b = String(longo);
+    let k = 0;
+    for (const ch of b) if (ch === a[k]) k++;
+    return k === a.length && b.length > a.length;
+  };
+  let melhor = escolhido;
+  for (const [v, n] of contagem) {
+    if (v === escolhido) continue;
+    const repetido = n >= 2 && n > (contagem.get(escolhido) || 0);
+    if (escolhido == null ? repetido : repetido && contido(escolhido, v)) melhor = v;
+  }
+  return melhor;
+}
+
 export function extrairTotal(texto) {
   const linhas = linhasDe(texto);
   const norm = linhas.map(normalizar);
-  for (const chave of CHAVES_TOTAL) {
+  let achado = null;
+  busca: for (const chave of CHAVES_TOTAL) {
     for (let i = 0; i < norm.length; i++) {
       if (!chave.test(norm[i]) || NAO_E_TOTAL.test(norm[i])) continue;
       // O valor pode estar na mesma linha ou, em notas estreitas, na linha de baixo.
-      const mesma = valoresDaLinha(linhas[i]);
-      if (mesma.length) return mesma[mesma.length - 1];
+      const mesma = valoresDeTotal(linhas[i].replace(/.*?(PAGAR|TOTAL|PAGO)/i, ''));
+      if (mesma.length) { achado = mesma[mesma.length - 1]; break busca; }
       const proxima = i + 1 < linhas.length ? valoresDaLinha(linhas[i + 1]) : [];
-      if (proxima.length && !/[A-Z]{4,}/.test(norm[i + 1].replace(/R\s*\$/, ''))) return proxima[proxima.length - 1];
+      if (proxima.length && !/[A-Z]{4,}/.test(norm[i + 1].replace(/R\s*\$/, ''))) { achado = proxima[proxima.length - 1]; break busca; }
     }
   }
-  return null;
+  return conferirTotal(achado, linhas, norm);
 }
 
 /* ---------- forma de pagamento ---------- */
@@ -95,20 +134,44 @@ const capitalizar = (s) =>
   s.toLowerCase().replace(/(^|\s|[-/])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
     .replace(/\b(De|Da|Do|Das|Dos|E)\b/g, (p) => p.toLowerCase());
 
+// Tira das pontas pedaços soltos que a câmera lê da borda da nota ("S", ":", "Ee", "ã").
+function limparPontas(l) {
+  const sujeira = (t) => !/\p{L}{2,}|\d/u.test(t) || (t.length <= 2 && (/^(.)\1*$/i.test(t) || /\p{Ll}/u.test(t)));
+  const p = l.split(/\s+/);
+  while (p.length && sujeira(p[0])) p.shift();
+  while (p.length && sujeira(p[p.length - 1])) p.pop();
+  return p.join(' ');
+}
+
+function nomeDaLoja(l) {
+  const n = normalizar(l);
+  if (NAO_E_LOJA.test(n)) return null;
+  const letras = (n.match(/[A-Z]/g) || []).length;
+  if (letras < 3 || letras / n.replace(/\s/g, '').length < 0.6) return null;
+  const limpo = limparPontas(l
+    .replace(/\b(LTDA|EIRELI|ME|EPP|S\.?\s?A\.?|S\/A|MEI)\b\.?/gi, '')
+    .replace(/[^\p{L}\d&'\-\s.]/gu, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim())
+    .replace(/[.\-\s]+$/, '');
+  if (limpo.length < 3) return null;
+  // Siglas sem vogal (SP, SHP, CIA) continuam em maiúsculas.
+  return capitalizar(limpo).replace(/\b[\p{L}]{2,4}\b/gu, (t) => (/[aeiouáéíóúâêôãõ]/i.test(t) ? t : t.toUpperCase())).slice(0, 40);
+}
+
 export function extrairLoja(texto) {
-  const linhas = linhasDe(texto).slice(0, 8);
-  for (const l of linhas) {
-    const n = normalizar(l);
-    if (NAO_E_LOJA.test(n)) continue;
-    const letras = (n.match(/[A-Z]/g) || []).length;
-    if (letras < 3 || letras / n.replace(/\s/g, '').length < 0.6) continue;
-    const limpo = l
-      .replace(/\b(LTDA|EIRELI|ME|EPP|S\.?\s?A\.?|S\/A|MEI)\b\.?/gi, '')
-      .replace(/[^\p{L}\d&'\-\s.]/gu, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim()
-      .replace(/[.\-\s]+$/, '');
-    if (limpo.length >= 3) return capitalizar(limpo).slice(0, 40);
+  const linhas = linhasDe(texto);
+  // Nas notas fiscais, o nome vem logo acima do CNPJ.
+  const iCnpj = linhas.findIndex((l) => /CNPJ/.test(normalizar(l)));
+  if (iCnpj > 0) {
+    for (let i = iCnpj - 1; i >= Math.max(0, iCnpj - 3); i--) {
+      const nome = nomeDaLoja(linhas[i]);
+      if (nome) return nome;
+    }
+  }
+  for (const l of linhas.slice(0, 8)) {
+    const nome = nomeDaLoja(l);
+    if (nome) return nome;
   }
   return null;
 }
@@ -122,12 +185,18 @@ const REGRAS_CATEGORIA = [
   ['Saúde', /FARMAC|DROGA|DROGARIA|RAIA|PACHECO|PANVEL|PAGUE\s*MENOS|CLINICA|LABORAT|HOSPITAL|ODONTO|OTICA/],
   ['Lazer', /CINEMA|CINEMARK|KINOPLEX|TEATRO|INGRESSO|PARQUE|SHOW|BOLICHE|KARAOKE/],
   ['Educação', /LIVRARIA|PAPELARIA|ESCOLA|CURSO|FACULDADE|SARAIVA|KALUNGA/],
-  ['Compras', /MAGAZINE|LOJAS|RENNER|RIACHUELO|C&A|CENTAURO|DECATHLON|AMERICANAS|CASAS\s*BAHIA|ELETRO|CALCADOS|MODA|VESTUARIO|PRESENTES|SHOPPING/],
+  ['Compras', /MAGAZINE|LOJAS|RENNER|RIACHUELO|C&A|CENTAURO|DECATHLON|AMERICANAS|CASAS\s*BAHIA|ELETRO(?!NICA)|CALCADOS|\bSHP\b|SHOPP|MODA|VESTUARIO|PRESENTES|SHOPPING/],
   ['Moradia', /MATERIAL\s*DE\s*CONSTRU|CONSTRU|LEROY|TELHANORTE|C&C|HOME\s*CENTER|FERRAGEM|ELETRICA|HIDRAULICA|MOVEIS/],
 ];
 
 export function sugerirCategoria(loja, texto) {
-  const alvo = normalizar(`${loja ?? ''}\n${String(texto ?? '').slice(0, 600)}`);
+  // Olha o nome da loja e o começo da nota, sem o rodapé padrão da NFC-e ("Consumidor Eletrônica").
+  const alvo = normalizar(`${loja ?? ''}\n${String(texto ?? '').slice(0, 600)}`)
+    .replace(/DOCUMENTO\s*AUXILIAR[\s\S]*?ELETRONICA/g, ' ')
+    .replace(/CONSUMIDOR\s*ELETRONICA/g, ' ');
+  // Primeiro pelo nome da loja; só depois pelo resto (um "CAFÉ" na lista de itens não faz do mercado uma cafeteria).
+  const nome = normalizar(loja ?? '');
+  for (const [cat, re] of REGRAS_CATEGORIA) if (nome && re.test(nome)) return cat;
   for (const [cat, re] of REGRAS_CATEGORIA) if (re.test(alvo)) return cat;
   return null;
 }
@@ -205,6 +274,18 @@ export function lerQRNFCe(conteudo) {
   };
 }
 
+// A chave também vem impressa em 11 blocos de 4 números. Serve quando o QR Code não dá para ler.
+export function extrairChave(texto) {
+  for (const m of String(texto ?? '').matchAll(/\d[\d ]{42,70}\d/g)) {
+    const digitos = m[0].replace(/\D/g, '');
+    for (let i = 0; i + 44 <= digitos.length; i++) {
+      const chave = digitos.slice(i, i + 44);
+      if (chave.slice(20, 22) === '65' && chaveValida(chave)) return chave;
+    }
+  }
+  return null;
+}
+
 /* ---------- tudo junto ---------- */
 
 export function interpretarNota(texto, qr = null) {
@@ -226,6 +307,6 @@ export function interpretarNota(texto, qr = null) {
     loja,
     categoria,
     descricao: sugerirDescricao({ categoria, hora: dh?.hora ?? null, loja }),
-    chave: qr?.chave ?? null,
+    chave: qr?.chave ?? extrairChave(texto),
   };
 }

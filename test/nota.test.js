@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extrairTotal, extrairPagamento, extrairDataHora, extrairLoja, sugerirCategoria,
-  sugerirDescricao, refeicaoPelaHora, chaveValida, lerQRNFCe, interpretarNota,
+  sugerirDescricao, refeicaoPelaHora, chaveValida, lerQRNFCe, interpretarNota, extrairChave,
 } from '../js/nota.js';
 
 // Monta uma chave de 44 números com o dígito verificador certo (mod 11).
@@ -67,6 +67,7 @@ test('sugere categoria pelo tipo de estabelecimento', () => {
   assert.equal(sugerirCategoria('Drogaria Sao Paulo', ''), 'Saúde');
   assert.equal(sugerirCategoria('Assai Atacadista', ''), 'Mercado');
   assert.equal(sugerirCategoria('Loja Qualquer', ''), null);
+  assert.equal(sugerirCategoria('Supermercado Economia', 'CAFE 500G 18,49'), 'Mercado', 'o nome da loja vale mais que os itens');
 });
 
 test('descrição pelo horário: almoço, jantar...', () => {
@@ -116,4 +117,45 @@ test('o valor do QR tem prioridade sobre a leitura da foto', () => {
   assert.equal(r.total, 8240);
   assert.equal(r.data, '2026-12-06');
   assert.equal(r.chave, CHAVE);
+});
+
+/* ---------- casos de fotos reais (dados pessoais trocados) ---------- */
+
+// Nota de loja em shopping, fotografada com sombra forte: a leitura "picota" números.
+const NOTA_SOMBRA = `S SP SHP CENTRO NORTE :
+S CNPJ 12.345.678/0001-99 IE 123456789012 é
+S AV EXEMPLO, LOJA 96 S C SHP CENTRO NORTE :
+S DANFE NFC-e - Documento Auxiliar da é
+S “Nota Fiscal de Consumidor Eletrônica ã
+S 1,000 UN x 117,00 11700 — à
+ÀS 1000 UNX145,00 1500 |
+Subtotal 262,00 À
+VALOR A PAGAR R$ 26,00 É
+cartão de Débito === 262,00
+Número 406 Série1 Emissão 05/12/2026 19:10:46 — |
+3526 1212 3456 7800 0199 6500 1000 0004 0610 0201 9091 é`;
+
+test('número picotado pela sombra: confere com os outros valores da nota', () => {
+  assert.equal(extrairTotal(NOTA_SOMBRA), 26200, '"26,00" lido errado; o certo (262,00) aparece no subtotal e no cartão');
+  assert.equal(extrairTotal('VALORAPAGARRS 26200\nCartão de Débito 262,00'), 26200, 'vírgula sumida');
+  assert.equal(extrairTotal('A PAGAR R$ 26200'), 26200, '"VALOR" escondido pela sombra');
+  assert.equal(extrairTotal('VALOR A PAGAR R$ 45,90\nCartão 45,90\nSubtotal 50,00\nDesconto 4,10'), 4590, 'não troca um total certo');
+});
+
+test('nome da loja: linha acima do CNPJ, sem sujeira das bordas', () => {
+  assert.equal(extrairLoja(NOTA_SOMBRA), 'SP SHP Centro Norte');
+  assert.equal(extrairLoja('FIRST Treta ToTETt o 7 E\nS LOJA BOA VISTA :\nCNPJ 1'), 'Loja Boa Vista');
+});
+
+test('"Consumidor Eletrônica" do rodapé não vira loja de eletrônicos', () => {
+  assert.equal(sugerirCategoria('Padaria Pão Quente', 'Nota Fiscal de Consumidor Eletrônica'), 'Alimentação');
+  assert.equal(sugerirCategoria('Loja Qualquer', 'Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica'), null);
+});
+
+test('lê a chave impressa quando o QR Code não dá para ler', () => {
+  const ch = chave('3526121234567800019965001000012345' + '1' + '12345678');
+  const impressa = ch.replace(/(\d{4})(?=\d)/g, '$1 ');
+  assert.equal(extrairChave(`Chave de Acesso\n${impressa} é`), ch);
+  assert.equal(extrairChave('3526 1212 0000 0000 0000 0000 0000 0000 0000 0000 0000'), null, 'dígito verificador errado');
+  assert.equal(interpretarNota(`TOTAL 10,00\n${impressa}`).chave, ch);
 });

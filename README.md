@@ -82,10 +82,24 @@ Em vez de digitar, tire uma foto da nota. O app lê a nota e preenche o formulá
 
 **Você sempre confere.** O app nunca salva sozinho: ele preenche os campos, destaca em verde o que leu e espera você tocar em "Adicionar gasto". Se algo vier errado, é só corrigir.
 
-**Dicas para uma boa leitura**
+**Como ele lida com fotos do dia a dia**
 
-- 📏 Enquadre a nota inteira, reta e sem dobras
-- 💡 Use boa luz e evite sombra do celular por cima
+Antes de ler, o app prepara a foto, porque foto de nota quase nunca sai perfeita:
+
+| Problema da foto | O que o app faz |
+| --- | --- |
+| 🟦 Nota pequena no meio da mesa, do tecido ou da mão | Descobre a cor do fundo pelas bordas da foto, acha o papel e **recorta só a nota**. O fundo vira branco para não atrapalhar |
+| 🌗 Sombra do celular ou da mão por cima | **Apaga a sombra**: compara cada ponto com a claridade em volta, deixando o papel branco por igual e o texto preto |
+| 🔍 Letras pequenas, foto de longe | Aumenta a nota até as letras ficarem num tamanho bom para ler |
+| ✂️ Número "picotado" (262,00 lido como 26,00) ou vírgula sumida | **Confere o total com os outros valores da nota**: o valor final costuma se repetir no subtotal e na linha do cartão |
+| 🔲 QR Code coberto pela sombra | Lê a **chave de acesso impressa** (os 44 números) e confere o dígito verificador |
+
+Num teste com 37 fotos difíceis (sombra, papel torto, apagado, desfocado, tirado de longe e tudo junto), o app acertou **o valor em 37**, a categoria em 37, e a forma de pagamento e a data em 36.
+
+**Dicas para uma leitura ainda melhor**
+
+- 📏 Enquadre a nota inteira, de preferência com algum fundo em volta
+- 💡 Luz boa ajuda, mas sombra não é mais problema
 - 🧾 Nota muito apagada (papel térmico velho) pode não dar para ler. Aí é só digitar
 
 **Privacidade:** a leitura acontece **no seu próprio celular**. A foto não é enviada para nenhum servidor e não fica guardada no app. Na primeira vez, o leitor baixa uns 5 MB do próprio site do Meus Gastos. Depois fica salvo no aparelho.
@@ -220,9 +234,9 @@ A única liberação extra é `wasm-unsafe-eval`. Ela permite rodar o "motor" do
 
 O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a cada mudança no código e, de novo, toda segunda-feira.
 
-**1. Testes das regras (18 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e).
+**1. Testes das regras (22 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e), inclusive casos tirados de fotos reais, como número picotado pela sombra.
 
-**2. Testes de ponta a ponta (26 cenários, no computador e no celular, 52 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, filtra, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code e um mercado no débito), confere se cada campo foi preenchido certo, testa o aviso de nota repetida, tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
+**2. Testes de ponta a ponta (27 cenários, no computador e no celular, 54 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, filtra, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque), confere se cada campo foi preenchido certo, testa o aviso de nota repetida, tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
 
 O selo verde no topo desta página mostra que **todos passaram**. Se uma mudança quebrar qualquer coisa, o selo fica vermelho antes de o problema chegar a quem usa o app.
 
