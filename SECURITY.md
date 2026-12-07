@@ -20,5 +20,5 @@ Obrigado por avisar! Por favor, **não abra uma issue pública**. Use a aba **Se
 | Leitura no aparelho | A foto da nota não sai do celular e não fica guardada |
 | CodeQL | Análise automática de segurança do GitHub a cada mudança e toda semana |
 | Ações fixadas por SHA | As ferramentas do GitHub Actions estão presas a um commit exato, que não pode ser trocado por um invasor |
-| Testes automáticos | 23 testes das regras e 96 testes de ponta a ponta (computador, Android e iPhone/Safari), com ataques simulados, a cada mudança no código |
+| Testes automáticos | 23 testes das regras e 99 testes de ponta a ponta (computador, Android e iPhone/Safari), com ataques simulados, a cada mudança no código |
 | Dependabot | Avisa toda semana se as ferramentas de teste e automação têm versão nova |

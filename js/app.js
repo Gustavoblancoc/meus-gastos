@@ -2,9 +2,9 @@
 import {
   FORMAS, F, CATS, MAX_CENT, brl, parseBRL, iso, dataOk, mesOk, mesShift, diasNoMes, mesDe,
   esc, limpaDados, gerarCSV,
-} from './nucleo.js?v=4693c19396';
-import { carregar, salvar } from './armazenamento.js?v=4693c19396';
-import { interpretarNota } from './nota.js?v=4693c19396';
+} from './nucleo.js?v=248475ebd7';
+import { carregar, salvar } from './armazenamento.js?v=248475ebd7';
+import { interpretarNota } from './nota.js?v=248475ebd7';
 
 const $ = (id) => document.getElementById(id);
 
@@ -373,7 +373,7 @@ $('foto').addEventListener('change', async (e) => {
   mostrarProgresso(0, primeiraVez);
 
   try {
-    const { lerFotoDaNota } = await import('./leitor.js?v=4693c19396');
+    const { lerFotoDaNota } = await import('./leitor.js?v=248475ebd7');
     const { texto, qr } = await lerFotoDaNota(arquivo, (p) => { if (minha === leituraAtual) mostrarProgresso(p, primeiraVez); });
     jaUsouLeitor = true;
     if (minha !== leituraAtual) return;

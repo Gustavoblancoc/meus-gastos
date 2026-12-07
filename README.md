@@ -260,9 +260,9 @@ O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a 
 
 **1. Testes das regras (23 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection, travamento por texto gigante (ReDoS) e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e), inclusive casos tirados de fotos reais, como número picotado pela sombra.
 
-**2. Testes de ponta a ponta (32 cenários).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque).
+**2. Testes de ponta a ponta (33 cenários).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, confere a cor de cada forma de pagamento, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque).
 
-Cada cenário roda em **três aparelhos**: computador (Chrome), celular Android (Chrome) e **iPhone (Safari)**, num total de 96 testes.
+Cada cenário roda em **três aparelhos**: computador (Chrome), celular Android (Chrome) e **iPhone (Safari)**, num total de 99 testes.
 
 **3. Ataques simulados.** Os testes também atacam o app de propósito: código escondido no texto, backup malicioso com poluição de objeto, backup gigante, foto com resolução absurda e o app escondido dentro de outro site (clickjacking). Também conferem que não aparece nenhum erro nem nenhuma conexão externa.
 

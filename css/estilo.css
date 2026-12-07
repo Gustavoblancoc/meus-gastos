@@ -78,6 +78,9 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 1.55rem; margin: 
 /* formas de pagamento */
 .methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 640px) { .methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Quadradinho com a cor da forma de pagamento (lista de lançamentos e formulário). */
+.dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; display: inline-block; }
+
 /* Painéis informativos: cada forma de pagamento com a sua cor (não são botões). */
 .m {
   --tinta: color-mix(in srgb, var(--c) 72%, var(--ink));
@@ -101,7 +104,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 1.55rem; margin: 
 .m .s { font-size: .74rem; color: var(--muted); line-height: 1.35; }
 .m .s b { font-weight: 700; color: var(--tinta); }
 .m .s.over, .m .s.over b { color: var(--danger); font-weight: 700; }
-@media (prefers-color-scheme: dark) { .m .ico { color: #0c1210; } }
+@media (prefers-color-scheme: dark) { :root .m .ico, :root .item .dot { color: #0c1210; } }
 
 /* grade principal */
 .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -186,7 +189,8 @@ input.lido, select.lido { border-color: var(--accent); box-shadow: 0 0 0 1px var
 .dayhead { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 14px 2px 6px; border-bottom: 1px solid var(--line); }
 .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); }
 .item.editing { background: var(--raised); border-radius: 10px; padding-inline: 8px; }
-.item .dot { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-size: .68rem; font-weight: 700; letter-spacing: .02em; }
+/* Mesmo ícone dos painéis lá em cima: o quadrado colorido com a sigla diferencia cada lançamento. */
+.item .dot { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: .02em; }
 .item .t { font-weight: 600; overflow-wrap: anywhere; display: block; }
 .item .c { font-size: .78rem; color: var(--muted); }
 .item .val { font-weight: 700; white-space: nowrap; }

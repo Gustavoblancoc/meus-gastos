@@ -174,6 +174,28 @@ test('busca por texto na lista de lançamentos', async ({ page }) => {
   await expect(page.locator('#lista')).toContainText('Nada encontrado');
 });
 
+test('cada forma de pagamento aparece com a sua cor (painel, lista e formulário)', async ({ page }) => {
+  const formas = [['Crédito', 'credito', 'CR'], ['Débito', 'debito', 'DB'], ['Vale Refeição', 'vr', 'VR'], ['Vale Alimentação', 'va', 'VA']];
+  for (const [nome] of formas) await lancar(page, { valor: '1000', desc: nome, forma: nome });
+  const cor = (loc) => loc.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const cores = new Set();
+  for (const [nome, id, sigla] of formas) {
+    const daLista = await cor(page.locator('.item', { hasText: nome }).locator('.dot'));
+    const doPainel = await cor(page.locator(`.m.c-${id} .ico`));
+    // No formulário, a opção escolhida fica toda colorida (com o quadradinho branco); as outras mostram o quadradinho colorido.
+    const opcao = page.locator(`#formas .c-${id}`);
+    const escolhida = await opcao.locator('input').isChecked();
+    const doFormulario = await cor(escolhida ? opcao : opcao.locator('.dot'));
+    await expect(page.locator('.item', { hasText: nome }).locator('.dot')).toHaveText(sigla);
+    // Sem cor = transparente: era o bug que deixou o quadrado "DB" invisível.
+    expect(daLista, `quadrado de ${nome} na lista`).not.toBe('rgba(0, 0, 0, 0)');
+    expect(daLista, `mesma cor na lista e no painel (${nome})`).toBe(doPainel);
+    expect(doFormulario, `mesma cor no formulário (${nome})`).toBe(doPainel);
+    cores.add(doPainel);
+  }
+  expect(cores.size, 'quatro cores diferentes').toBe(4);
+});
+
 test('painéis das formas de pagamento mostram valores e não são botões', async ({ page }) => {
   await lancar(page, { valor: '2000', forma: 'Crédito' });
   await expect(cartao(page, 'Crédito')).toContainText('R$ 20,00');
