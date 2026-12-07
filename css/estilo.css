@@ -1,3 +1,11 @@
+/* Fontes guardadas no próprio projeto: nenhuma chamada ao Google, nada de rastreamento. */
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fontes/figtree-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fontes/figtree-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fontes/figtree-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fontes/figtree-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fontes/bricolage-grotesque-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fontes/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); }
+
 /* Layout: extrato bancário — cartão-resumo do mês no topo, formas de pagamento logo abaixo;
    no computador, formulário fixo à esquerda e categorias + lançamentos à direita; no celular, uma coluna. */
 :root {

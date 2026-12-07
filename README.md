@@ -12,6 +12,8 @@
 <p align="center">
   <a href="https://gustavoblancoc.github.io/meus-gastos/"><img src="https://img.shields.io/badge/abrir%20o%20app-0e3a2c?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Abrir o app"></a>
   <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/testes.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/testes.yml/badge.svg" alt="Testes"></a>
+  <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml/badge.svg" alt="Análise de segurança"></a>
+  <img src="https://img.shields.io/badge/depend%C3%AAncias-0-0d6a4d?style=flat-square" alt="Zero dependências">
   <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-0d6a4d?style=flat-square" alt="Licença MIT">
 </p>
 
@@ -118,9 +120,39 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 <summary><b>Política de Segurança de Conteúdo (CSP)</b></summary>
 <br>
 
-**O que é:** uma regra, dentro da própria página, que diz ao navegador de onde ele pode carregar código.
+**O que é:** uma regra, dentro da própria página, que diz ao navegador de onde ele pode carregar código, estilos, fontes e imagens.
 
-**Como está configurada:** só roda o código do próprio app. Não há conexão com nenhum servidor externo (`connect-src 'none'`), e a única coisa carregada de fora são as fontes do Google Fonts. Se uma falha passasse despercebida, o navegador ainda bloquearia o código invasor.
+**Como está configurada:** no modo mais fechado possível. **Tudo vem do próprio app**, e nenhuma conexão com servidor externo é permitida (`connect-src 'none'`). Até as fontes ficam guardadas no projeto, em vez de vir do Google. Se uma falha passasse despercebida, o navegador ainda bloquearia o código invasor, e não teria para onde mandar os seus dados.
+
+</details>
+
+<details>
+<summary><b>Proteção contra clickjacking</b></summary>
+<br>
+
+**O risco:** um site malicioso abrir o Meus Gastos escondido dentro dele, invisível, para enganar a pessoa e fazer ela clicar em botões sem perceber.
+
+**A proteção:** o app percebe quando está sendo exibido dentro de outro site e se recusa a funcionar, mostrando só um aviso.
+
+</details>
+
+<details>
+<summary><b>Zero dependências de terceiros</b></summary>
+<br>
+
+**O cuidado:** o app não usa nenhuma biblioteca externa. Todo o código foi escrito para ele.
+
+**Por que importa:** muitas falhas de segurança chegam por bibliotecas desatualizadas. Sem dependências, não há falha de terceiros para herdar. O teste da página confirma: ao abrir o app, **nenhuma requisição sai para fora do próprio site**.
+
+</details>
+
+<details>
+<summary><b>Análise automática do GitHub (CodeQL)</b></summary>
+<br>
+
+**O que é:** a ferramenta de segurança do próprio GitHub, que lê o código procurando padrões de falhas conhecidas, como XSS e injeção de código.
+
+**Quando roda:** a cada mudança no código e, sozinha, **toda segunda-feira**. Assim, se surgir um tipo novo de ataque, o projeto é verificado de novo sem ninguém precisar lembrar.
 
 </details>
 
@@ -140,6 +172,8 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 
 **Quando rodam:** sozinhos, pelo **GitHub Actions**, a cada mudança no código. O selo verde no topo desta página mostra que todos passaram.
 
+Além dos testes automáticos, o app também foi testado num navegador de verdade, simulando um ataque XSS, a abertura dentro de outro site e a busca por qualquer conexão externa. Todos foram bloqueados.
+
 </details>
 
 ## 🛠️ Tecnologias
@@ -151,7 +185,8 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 | **JavaScript** (módulos ES) | Toda a lógica, sem biblioteca nenhuma |
 | **localStorage** | Guardar os dados no próprio navegador |
 | **Node.js** (`node:test`) | Rodar os testes automáticos |
-| **GitHub Actions** | Rodar os testes a cada mudança |
+| **GitHub Actions** | Rodar os testes e a análise de segurança a cada mudança |
+| **CodeQL** e **Dependabot** | Procurar falhas de segurança e manter as ferramentas atualizadas, automaticamente |
 | **GitHub Pages** | Hospedar o app de graça |
 
 ## 📁 Como o código está organizado
@@ -161,6 +196,7 @@ meus-gastos/
 ├── index.html            # a página do app
 ├── manifest.webmanifest  # nome, cores e ícones do app instalado
 ├── css/estilo.css        # visual (claro e escuro)
+├── fontes/               # fontes guardadas no projeto (licença OFL)
 ├── js/
 │   ├── nucleo.js         # regras: dinheiro, datas, validação, CSV (testado)
 │   ├── armazenamento.js  # salvar e carregar do navegador
@@ -192,4 +228,6 @@ Depois abra **http://localhost:8000**. Para rodar os testes, com Node.js 20 ou m
 
 ## 📄 Licença
 
-Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE). As fontes Figtree e Bricolage Grotesque usam a licença SIL Open Font License, incluída na pasta `fontes/`.
+
+Encontrou uma falha de segurança? Veja [SECURITY.md](SECURITY.md).

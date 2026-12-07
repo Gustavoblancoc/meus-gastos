@@ -7,6 +7,12 @@ import { carregar, salvar } from './armazenamento.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Proteção contra "clickjacking": se outro site tentar exibir o app escondido dentro dele, o app se recusa a funcionar.
+if (window.top !== window.self) {
+  document.body.textContent = 'Por segurança, o Meus Gastos só funciona aberto diretamente no navegador.';
+  throw new Error('Meus Gastos não pode ser exibido dentro de outro site.');
+}
+
 /* ---------- datas da tela ---------- */
 const hoje = () => iso(new Date());
 const diaRel = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
