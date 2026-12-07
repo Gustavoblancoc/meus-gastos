@@ -8,10 +8,22 @@ const exemplo = (nome) => fileURLToPath(new URL(`./exemplos/${nome}`, import.met
 // Data fixa (6 de dezembro de 2026) para os resultados não mudarem conforme o dia em que o teste roda.
 const AGORA = new Date('2026-12-06T10:00:00-03:00');
 
-test.beforeEach(async ({ page }) => {
+// Guarda os erros do navegador: se um teste falhar, eles aparecem no relatório (ajuda a achar a causa).
+test.beforeEach(async ({ page }, info) => {
+  const erros = [];
+  page.on('pageerror', (e) => erros.push(`erro na página: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') erros.push(`console: ${m.text()}`); });
+  page.on('requestfailed', (r) => erros.push(`falhou: ${r.url()} (${r.failure()?.errorText})`));
+  info.erros = erros;
   await page.clock.setFixedTime(AGORA);
   await page.goto('/');
   await expect(page.locator('#mlabel')).toHaveText('Dezembro de 2026');
+});
+
+test.afterEach(async ({}, info) => {
+  if (info.status !== info.expectedStatus && info.erros?.length) {
+    console.log(`\n[${info.project.name}] ${info.title}\n  ` + info.erros.join('\n  '));
+  }
 });
 
 // O campo de valor funciona como caixa eletrônico: ao receber o foco, o cursor vai para o fim.
