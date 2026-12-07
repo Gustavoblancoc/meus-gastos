@@ -128,7 +128,7 @@ export function extrairDataHora(texto) {
 
 /* ---------- estabelecimento ---------- */
 
-const NAO_E_LOJA = /CNPJ|CPF|DANFE|DOCUMENTO|AUXILIAR|NOTA\s*FISCAL|NFC|CUPOM|ENDERECO|\bRUA\b|\bAV\b|AVENIDA|\bTEL|FONE|\bIE\b|INSC|EXTRATO|SAT\b|CONSUMIDOR|ELETRONICA|^\W*$/;
+const NAO_E_LOJA = /CNP[J)I1L]|CPF|DANFE|DOCUMENTO|AUXILIAR|NOTA\s*FISCAL|NFC|CUPOM|ENDERECO|\bRUA\b|\bAV\b|AVENIDA|\bTEL|FONE|\bIE\b|INSC|EXTRATO|SAT\b|CONSUMIDOR|ELETRONICA|^\W*$/;
 
 const capitalizar = (s) =>
   s.toLowerCase().replace(/(^|\s|[-/])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
@@ -161,8 +161,15 @@ function nomeDaLoja(l) {
 
 export function extrairLoja(texto) {
   const linhas = linhasDe(texto);
-  // Nas notas fiscais, o nome vem logo acima do CNPJ.
-  const iCnpj = linhas.findIndex((l) => /CNPJ/.test(normalizar(l)));
+  // Razão social com "LTDA", "ME", "EIRELI"... no topo é o sinal mais forte de que é o nome da loja.
+  for (const l of linhas.slice(0, 8)) {
+    if (/\b(LTDA|EIRELI|ME|EPP|S\/?A)\b/.test(normalizar(l))) {
+      const nome = nomeDaLoja(l);
+      if (nome) return nome;
+    }
+  }
+  // Senão: a linha logo acima do CNPJ (aceita "CNP)" e "CNPI" lidos errado, ou o próprio número do CNPJ).
+  const iCnpj = linhas.findIndex((l) => /CNP[J)I1L]|\d{2}\.?\d{3}\.?\d{3}\s?\/\s?\d{4}-?\d{2}/.test(normalizar(l)));
   if (iCnpj > 0) {
     for (let i = iCnpj - 1; i >= Math.max(0, iCnpj - 3); i--) {
       const nome = nomeDaLoja(linhas[i]);

@@ -145,6 +145,7 @@ test('número picotado pela sombra: confere com os outros valores da nota', () =
 test('nome da loja: linha acima do CNPJ, sem sujeira das bordas', () => {
   assert.equal(extrairLoja(NOTA_SOMBRA), 'SP SHP Centro Norte');
   assert.equal(extrairLoja('FIRST Treta ToTETt o 7 E\nS LOJA BOA VISTA :\nCNPJ 1'), 'Loja Boa Vista');
+  assert.equal(extrairLoja('BCE ERRA RES ZA AAA TENS de EE ASR\nRESTAURANTE SABOR CASEIRO LTDA & |\n3 CNP) 11.222.333/0001-44'), 'Restaurante Sabor Caseiro', 'CNPJ lido como CNP) e lixo no topo');
 });
 
 test('"Consumidor Eletrônica" do rodapé não vira loja de eletrônicos', () => {
