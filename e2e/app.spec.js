@@ -277,6 +277,27 @@ test('restaurar por cima de dados existentes pede confirmação', async ({ page 
   await expect(page.locator('#total')).toHaveText('R$ 7,77');
 });
 
+test('lembra de fazer backup quando há gastos e nenhum backup recente', async ({ page }) => {
+  await expect(page.locator('#lembrete')).toBeHidden(); // sem gastos, sem lembrete
+  for (let i = 1; i <= 5; i++) await lancar(page, { valor: '100', desc: `Gasto ${i}` });
+  await page.reload();
+  await expect(page.locator('#lembrete')).toBeVisible();
+  await expect(page.locator('#lembrete-texto')).toHaveText('Você já tem 5 gastos lançados e ainda não fez nenhum backup.');
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), page.locator('#lembrete-baixar').click()]);
+  expect(arquivo.suggestedFilename()).toBe('meus-gastos-backup-2026-12-06.json');
+  await expect(page.locator('#lembrete')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#lembrete')).toBeHidden(); // backup recente: não incomoda
+});
+
+test('"Depois" adia o lembrete de backup', async ({ page }) => {
+  for (let i = 1; i <= 5; i++) await lancar(page, { valor: '100', desc: `Gasto ${i}` });
+  await page.reload();
+  await page.locator('#lembrete-depois').click();
+  await page.reload();
+  await expect(page.locator('#lembrete')).toBeHidden();
+});
+
 test('navega entre meses e volta para o atual', async ({ page }) => {
   await expect(page.locator('#hoje')).toBeHidden();
   await page.locator('#prev').click();

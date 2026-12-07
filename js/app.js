@@ -2,9 +2,9 @@
 import {
   FORMAS, F, CATS, MAX_CENT, brl, parseBRL, iso, dataOk, mesOk, mesShift, diasNoMes, mesDe,
   esc, limpaDados, gerarCSV,
-} from './nucleo.js?v=248475ebd7';
-import { carregar, salvar } from './armazenamento.js?v=248475ebd7';
-import { interpretarNota } from './nota.js?v=248475ebd7';
+} from './nucleo.js?v=1418482406';
+import { carregar, salvar } from './armazenamento.js?v=1418482406';
+import { interpretarNota } from './nota.js?v=1418482406';
 
 const $ = (id) => document.getElementById(id);
 
@@ -282,11 +282,14 @@ $('exportar').addEventListener('click', () => {
   toast('Planilha exportada.');
 });
 
-$('backup').addEventListener('click', () => {
+function baixarBackup() {
   const dados = { app: 'meus-gastos', versao: 1, exportadoEm: new Date().toISOString(), gastos, limites, notas };
   baixar(`meus-gastos-backup-${hoje()}.json`, JSON.stringify(dados, null, 2), 'application/json');
-  toast('Backup baixado.');
-});
+  try { localStorage.setItem(CHAVE_ULTIMO_BACKUP, String(Date.now())); } catch { /* ignora */ }
+  $('lembrete').hidden = true;
+  toast('Backup baixado. Guarde o arquivo num lugar seguro (Arquivos, Drive ou e-mail).');
+}
+$('backup').addEventListener('click', baixarBackup);
 
 const MAX_BACKUP = 5 * 1024 * 1024; // 5 MB
 $('restaurar').addEventListener('change', async (e) => {
@@ -373,7 +376,7 @@ $('foto').addEventListener('change', async (e) => {
   mostrarProgresso(0, primeiraVez);
 
   try {
-    const { lerFotoDaNota } = await import('./leitor.js?v=248475ebd7');
+    const { lerFotoDaNota } = await import('./leitor.js?v=1418482406');
     const { texto, qr } = await lerFotoDaNota(arquivo, (p) => { if (minha === leituraAtual) mostrarProgresso(p, primeiraVez); });
     jaUsouLeitor = true;
     if (minha !== leituraAtual) return;
@@ -421,6 +424,40 @@ function aplicarLeitura(r) {
   (r.total ? $('salvar') : $('valor')).focus({ preventScroll: true });
 }
 
+/* ---------- proteção contra perda de dados ---------- */
+const CHAVE_ULTIMO_BACKUP = 'meus-gastos-ultimo-backup';
+const CHAVE_ADIADO = 'meus-gastos-lembrete-adiado';
+const DIA = 86_400_000;
+
+// Pede ao navegador para não apagar os dados sozinho (quando o navegador permite).
+async function pedirArmazenamentoPermanente() {
+  try {
+    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch { /* navegador sem esse recurso: o lembrete de backup cobre */ }
+}
+
+// Lembra de baixar um backup quando já há gastos e o último backup tem mais de 30 dias (ou nunca foi feito).
+function lembreteBackup() {
+  let ultimo = 0, adiado = 0;
+  try {
+    ultimo = Number(localStorage.getItem(CHAVE_ULTIMO_BACKUP)) || 0;
+    adiado = Number(localStorage.getItem(CHAVE_ADIADO)) || 0;
+  } catch { return; }
+  const agora = Date.now();
+  const precisa = gastos.length >= 5 && agora - ultimo > 30 * DIA && agora > adiado;
+  $('lembrete').hidden = !precisa;
+  if (!precisa) return;
+  const dias = Math.floor((agora - ultimo) / DIA);
+  $('lembrete-texto').textContent = ultimo
+    ? `Seu último backup foi há ${dias} dias. Você tem ${gastos.length} gastos lançados.`
+    : `Você já tem ${gastos.length} gastos lançados e ainda não fez nenhum backup.`;
+}
+$('lembrete-baixar').addEventListener('click', baixarBackup);
+$('lembrete-depois').addEventListener('click', () => {
+  try { localStorage.setItem(CHAVE_ADIADO, String(Date.now() + 7 * DIA)); } catch { /* ignora */ }
+  $('lembrete').hidden = true;
+});
+
 /* ---------- dica para instalar no celular ---------- */
 // Aparece só no celular, só no navegador (não no app já instalado) e some de vez ao tocar em "Entendi".
 function dicaInstalar() {
@@ -444,5 +481,7 @@ function dicaInstalar() {
 }
 
 dicaInstalar();
+pedirArmazenamentoPermanente();
 ['valor', 'limvr', 'limva'].forEach((id) => mask($(id)));
 limpar();
+lembreteBackup();

@@ -45,7 +45,7 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
 | ✏️ **Editar e desfazer** | Edite qualquer gasto. Se apagar por engano, toque em "Desfazer" |
 | 📝 **Observação do mês** | Uma anotação que aparece no resumo, por exemplo as datas da fatura |
 | 📥 **Exportar para Excel** | Baixe os gastos do mês em CSV, que já abre certinho no Excel em português |
-| 💾 **Backup** | Baixe um arquivo com todos os seus dados e restaure quando quiser, inclusive em outro aparelho |
+| 💾 **Backup** | Baixe um arquivo com todos os seus dados e restaure quando quiser, inclusive em outro aparelho. O app lembra você de fazer backup a cada 30 dias |
 | 📱 **Funciona como aplicativo** | Pode ser instalado na tela inicial do celular, com ícone e tela cheia (veja abaixo) |
 | 🌙 **Modo escuro** | Acompanha automaticamente o tema do celular ou do computador |
 
@@ -126,6 +126,12 @@ Na prática, isso significa:
 - ✅ Ninguém além de você vê os seus gastos, nem o dono do site
 - ✅ Funciona sem criar conta e sem senha
 - ⚠️ Se você limpar os dados do navegador ou trocar de aparelho, os gastos não vão junto. Para isso existe o **backup**: baixe o arquivo de vez em quando e restaure onde quiser
+
+**Proteção contra perda de dados**
+
+- 🔒 O app pede ao navegador para guardar os dados de forma **permanente**, para ele não apagar sozinho quando o aparelho fica sem espaço.
+- 🍎 **No iPhone:** o Safari apaga os dados de sites que ficam **7 dias sem ser abertos**. Os apps adicionados à **Tela de Início** não têm esse limite, por isso vale instalar (veja acima).
+- 💾 **Lembrete de backup:** quando você tem gastos lançados e está há mais de 30 dias sem baixar um backup (ou nunca baixou), o app mostra um aviso com o botão **Baixar backup**. "Depois" adia o aviso por 7 dias.
 
 ## 🛡️ Inspeção de segurança
 
@@ -260,9 +266,9 @@ O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a 
 
 **1. Testes das regras (23 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection, travamento por texto gigante (ReDoS) e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e), inclusive casos tirados de fotos reais, como número picotado pela sombra.
 
-**2. Testes de ponta a ponta (33 cenários).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, confere a cor de cada forma de pagamento, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque).
+**2. Testes de ponta a ponta (35 cenários).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, confere a cor de cada forma de pagamento, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho", e confere o lembrete de backup. Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque).
 
-Cada cenário roda em **três aparelhos**: computador (Chrome), celular Android (Chrome) e **iPhone (Safari)**, num total de 99 testes.
+Cada cenário roda em **três aparelhos**: computador (Chrome), celular Android (Chrome) e **iPhone (Safari)**, num total de 105 testes.
 
 **3. Ataques simulados.** Os testes também atacam o app de propósito: código escondido no texto, backup malicioso com poluição de objeto, backup gigante, foto com resolução absurda e o app escondido dentro de outro site (clickjacking). Também conferem que não aparece nenhum erro nem nenhuma conexão externa.
 

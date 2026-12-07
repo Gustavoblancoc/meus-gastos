@@ -58,6 +58,9 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 1.55rem; margin: 
 .instalar-texto p { margin: 0; font-size: .9rem; }
 .instalar-fechar { flex: none; border: 1px solid var(--line); background: var(--raised); border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; color: var(--accent); cursor: pointer; }
 .instalar b { white-space: nowrap; }
+.lembrete { border-left-color: var(--vr); }
+.lembrete .actions { margin-top: 6px; }
+.lembrete .actions .btn { flex: none; }
 
 /* cartão-resumo */
 .hero { background: var(--hero); color: var(--hero-ink); border-radius: 20px; padding: 20px 20px 18px; display: grid; grid-template-columns: 1fr auto; gap: 16px 24px; align-items: end; position: relative; overflow: hidden; }

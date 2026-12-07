@@ -1,5 +1,5 @@
 // Guarda os dados no próprio navegador (localStorage). Nada sai do aparelho.
-import { limpaDados } from './nucleo.js?v=248475ebd7';
+import { limpaDados } from './nucleo.js?v=1418482406';
 
 const CHAVE = 'meus-gastos-v1';
 

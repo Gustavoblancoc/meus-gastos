@@ -1,6 +1,6 @@
 // Leitura da foto da nota: QR Code + texto (OCR). Tudo acontece no próprio aparelho.
 // As bibliotecas (≈ 5 MB) só são baixadas na primeira vez que alguém usa a câmera.
-import { lerQRNFCe } from './nota.js?v=248475ebd7';
+import { lerQRNFCe } from './nota.js?v=1418482406';
 
 const BASE = new URL('../vendor/', import.meta.url).href;
 const MAX_FOTO = 25 * 1024 * 1024; // 25 MB

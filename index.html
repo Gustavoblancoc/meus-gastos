@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Gastos">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="fontes/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/estilo.css?v=248475ebd7">
-  <script type="module" src="js/app.js?v=248475ebd7"></script>
+  <link rel="stylesheet" href="css/estilo.css?v=1418482406">
+  <script type="module" src="js/app.js?v=1418482406"></script>
 </head>
 <body>
 <div class="wrap">
@@ -41,6 +41,16 @@
       <p class="note">Assim o Meus Gastos ganha um ícone na tela do celular e abre em tela cheia, sem a barra do navegador.</p>
     </div>
     <button type="button" class="instalar-fechar" id="instalar-fechar" aria-label="Fechar dica">Entendi</button>
+  </section>
+
+  <section class="instalar lembrete" id="lembrete" aria-labelledby="lembrete-titulo" hidden>
+    <span class="instalar-icone" aria-hidden="true">💾</span>
+    <div class="instalar-texto">
+      <strong id="lembrete-titulo">Hora de fazer um backup</strong>
+      <p id="lembrete-texto"></p>
+      <p class="note">Seus gastos ficam só neste aparelho. O Safari pode apagar dados de sites que ficam muitos dias sem uso, e trocar de celular também apaga. Com o arquivo de backup, você recupera tudo.</p>
+      <div class="actions"><button type="button" class="btn small" id="lembrete-baixar">Baixar backup</button><button type="button" class="btn ghost small" id="lembrete-depois">Depois</button></div>
+    </div>
   </section>
 
   <section class="hero" aria-label="Resumo do mês">
