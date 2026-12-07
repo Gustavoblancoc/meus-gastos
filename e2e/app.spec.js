@@ -137,6 +137,7 @@ test('filtra pelo cartão da forma de pagamento e busca por texto', async ({ pag
   await lancar(page, { valor: '1000', desc: 'Mercado', forma: 'Débito', cat: 'Mercado' });
   await lancar(page, { valor: '2000', desc: 'Cinema', forma: 'Crédito', cat: 'Lazer' });
   await cartao(page, 'Crédito').click();
+  await expect(cartao(page, 'Crédito')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.item')).toHaveCount(1);
   await expect(page.locator('.item .t')).toHaveText('Cinema');
   await page.locator('#limpafiltro').click();
@@ -152,9 +153,9 @@ test('saldo de VR mostra quanto sobra e quando passa', async ({ page }) => {
   await (await limparValor(page, '#limvr')).pressSequentially('10000');
   await page.locator('#formlim button').click();
   await lancar(page, { valor: '3000', forma: 'Vale Refeição' });
-  await expect(cartao(page, 'VR')).toContainText('Sobra R$ 70,00 de R$ 100,00');
+  await expect(cartao(page, 'VR').locator('.s')).toHaveText(/Sobra R\$ 70,00\s*de R\$ 100,00/);
   await lancar(page, { valor: '9000', forma: 'Vale Refeição' });
-  await expect(cartao(page, 'VR')).toContainText('Passou R$ 20,00 do saldo');
+  await expect(cartao(page, 'VR').locator('.s')).toHaveText(/Passou R\$ 20,00\s*do saldo de R\$ 100,00/);
 });
 
 test('observação do mês aparece no resumo', async ({ page }) => {

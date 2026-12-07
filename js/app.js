@@ -187,9 +187,9 @@ function render() {
   $('methods').innerHTML = FORMAS.map((f) => {
     const v = por[f.id], lim = limites[f.id];
     let extra, pct, over = false;
-    if (lim) { const r = lim - v; pct = Math.min(100, (v / lim) * 100); over = r < 0; extra = over ? `Passou ${brl(-r)} do saldo` : `Sobra ${brl(r)} de ${brl(lim)}`; }
+    if (lim) { const r = lim - v; pct = Math.min(100, (v / lim) * 100); over = r < 0; extra = over ? `Passou <b>${brl(-r)}</b><br>do saldo de ${brl(lim)}` : `Sobra <b>${brl(r)}</b><br>de ${brl(lim)}`; }
     else { pct = tot ? (v / tot) * 100 : 0; extra = tot ? `${Math.round(pct)}% do mês` : 'Sem gastos'; }
-    return `<button type="button" class="m c-${f.id}" data-m="${f.id}" aria-pressed="${filtro === f.id}" aria-label="${f.nome}: ${brl(v)}. ${filtro === f.id ? 'Mostrar todos' : 'Filtrar lançamentos'}"><span class="k"><span class="dot"></span>${f.curto || f.nome}</span><span class="v num">${brl(v)}</span><span class="bar"><i data-w="${pct.toFixed(1)}"></i></span><span class="s num${over ? ' over' : ''}">${extra}</span></button>`;
+    return `<button type="button" class="m c-${f.id}" data-m="${f.id}" aria-pressed="${filtro === f.id}" aria-label="${f.nome}: ${brl(v)}. ${filtro === f.id ? 'Mostrar todos' : 'Filtrar lançamentos'}"><span class="k"><span class="ico" aria-hidden="true">${f.sigla}</span>${f.curto || f.nome}</span><span class="v num">${brl(v)}</span><span class="bar"><i data-w="${pct.toFixed(1)}"></i></span><span class="s num${over ? ' over' : ''}">${extra}</span></button>`;
   }).join('');
   aplicarBarras($('methods'));
 

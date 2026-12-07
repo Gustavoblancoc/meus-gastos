@@ -37,7 +37,7 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
 | --- | --- |
 | 📷 **Leitor de nota fiscal** | Tire uma foto da nota e o app preenche valor, forma de pagamento, data, local e categoria. Ele até escreve "Jantar" ou "Almoço" pelo horário (veja abaixo) |
 | 💰 **Resumo do mês** | Total gasto, número de lançamentos, média por dia e comparação com o mês anterior |
-| 💳 **Quatro formas de pagamento** | Crédito, débito, Vale Refeição e Vale Alimentação, cada uma com sua cor. Toque num cartão para filtrar a lista |
+| 💳 **Quatro formas de pagamento** | Crédito (roxo), débito (azul), Vale Refeição (laranja) e Vale Alimentação (verde), cada uma num cartão com a sua cor e uma barra mostrando a parte dela no mês. Toque num cartão para ver só os gastos dele: o cartão fica todo colorido enquanto o filtro está ligado |
 | 🧾 **Ciclo da fatura** | No crédito, você pode dizer em qual fatura o gasto vai cair. Ele passa a contar no mês da fatura, e não no da compra |
 | 🍽️ **Saldo dos vales** | Informe quanto cai por mês no VR e no VA. Os cartões mostram quanto ainda sobra, ou quanto passou |
 | 📊 **Por categoria** | Barras mostram onde o dinheiro está indo: mercado, transporte, contas e mais |
