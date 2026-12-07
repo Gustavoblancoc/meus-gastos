@@ -20,6 +20,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Bibliotecas do leitor batem com as versões instaladas
+        run: |
+          npm run vendor
+          git diff --exit-code vendor || (echo "::error::A pasta vendor/ está desatualizada. Rode 'npm run vendor' e envie a mudança." && exit 1)
       - name: Testes das regras
         run: npm test
       - name: Instala o navegador

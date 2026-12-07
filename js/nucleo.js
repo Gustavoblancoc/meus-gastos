@@ -81,6 +81,7 @@ export function limpaGasto(v) {
     criado: Number(v.criado) || 0,
   };
   if (g.forma === 'credito' && mesOk(v.fatura) && v.fatura >= g.data.slice(0, 7)) g.fatura = v.fatura;
+  if (typeof v.nota === 'string' && /^\d{44}$/.test(v.nota)) g.nota = v.nota; // chave da NFC-e, para avisar nota repetida
   return g;
 }
 

@@ -1,6 +1,9 @@
 // Testes de ponta a ponta: cada teste abre o app limpo e faz o que uma pessoa faria.
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const exemplo = (nome) => fileURLToPath(new URL(`./exemplos/${nome}`, import.meta.url));
 
 // Data fixa (6 de dezembro de 2026) para os resultados não mudarem conforme o dia em que o teste roda.
 const AGORA = new Date('2026-12-06T10:00:00-03:00');
@@ -249,4 +252,58 @@ test('nenhum erro no console e nenhuma conexão externa', async ({ page }) => {
   await lancar(page, { valor: '100' });
   expect(erros).toEqual([]);
   expect(externos).toEqual([]);
+});
+
+/* ---------- leitor de nota fiscal ---------- */
+
+test.describe('leitor de nota fiscal', () => {
+  test.setTimeout(120_000);
+
+  async function lerNota(page, arquivo) {
+    await page.locator('#foto').setInputFiles(exemplo(arquivo));
+    await expect(page.locator('#leitura-titulo')).not.toHaveText(/Lendo/, { timeout: 90_000 });
+  }
+
+  test('jantar no crédito: lê valor, pagamento, data, lugar e QR Code', async ({ page }) => {
+    await lerNota(page, 'pizzaria-credito.jpg');
+    await expect(page.locator('#leitura-titulo')).toHaveText('Pronto! Confira e toque em “Adicionar gasto”.');
+    await expect(page.locator('#valor')).toHaveValue('R$ 82,40');
+    await expect(page.locator('input[name="forma"][value="credito"]')).toBeChecked();
+    await expect(page.locator('#data')).toHaveValue('2026-12-06');
+    await expect(page.locator('#cat')).toHaveValue('Alimentação');
+    await expect(page.locator('#desc')).toHaveValue('Jantar · Pizzaria Bella Napoli');
+    await expect(page.locator('#leitura-itens')).toContainText('QR Code da nota fiscal lido');
+    // Só preenche: nada é salvo antes de a pessoa conferir.
+    await expect(page.locator('#qtd')).toHaveText('0');
+    await page.locator('#salvar').click();
+    await expect(page.locator('#total')).toHaveText('R$ 82,40');
+    await expect(page.locator('#leitura')).toBeHidden();
+  });
+
+  test('mercado no débito, sem QR Code', async ({ page }) => {
+    await lerNota(page, 'mercado-debito.jpg');
+    await expect(page.locator('#valor')).toHaveValue('R$ 41,68');
+    await expect(page.locator('input[name="forma"][value="debito"]')).toBeChecked();
+    await expect(page.locator('#cat')).toHaveValue('Mercado');
+    await expect(page.locator('#data')).toHaveValue('2026-12-03');
+  });
+
+  test('avisa quando a mesma nota é lançada duas vezes', async ({ page }) => {
+    await lerNota(page, 'pizzaria-credito.jpg');
+    await page.locator('#salvar').click();
+    await expect(page.locator('#qtd')).toHaveText('1');
+    await lerNota(page, 'pizzaria-credito.jpg');
+    await expect(page.locator('#leitura-itens')).toContainText('essa nota já foi lançada em 06/12/2026');
+    await page.locator('#salvar').click();
+    await expect(page.locator('#msg')).toContainText('Essa nota já foi lançada');
+    await expect(page.locator('#qtd')).toHaveText('1');
+    await page.locator('#salvar').click(); // segundo toque: lança mesmo assim
+    await expect(page.locator('#qtd')).toHaveText('2');
+  });
+
+  test('arquivo que não é foto mostra um aviso claro', async ({ page }) => {
+    await page.locator('#foto').setInputFiles({ name: 'nota.txt', mimeType: 'text/plain', buffer: Buffer.from('oi') });
+    await expect(page.locator('#leitura-titulo')).toHaveText('Não deu para ler essa foto');
+    await expect(page.locator('#leitura-itens')).toContainText('Escolha uma foto da nota.');
+  });
 });

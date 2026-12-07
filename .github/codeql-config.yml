@@ -1,0 +1,5 @@
+# As bibliotecas em vendor/ são cópias oficiais e minificadas de projetos que já têm a própria análise.
+# O CodeQL analisa o código escrito para o Meus Gastos.
+paths-ignore:
+  - vendor
+  - node_modules

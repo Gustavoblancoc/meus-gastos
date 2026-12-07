@@ -138,6 +138,24 @@ details[open] summary::after { content: "–"; }
 .note { font-size: .8rem; color: var(--muted); margin: 0; }
 .foot { text-align: center; }
 
+/* leitor de nota fiscal */
+.scan { display: flex; flex-direction: column; gap: 6px; }
+.scan-btn { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.scan-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.scan-btn:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.leitura { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.leitura img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.leitura-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.leitura-barra i { --c: var(--accent); background: var(--accent); }
+.leitura-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: .84rem; }
+.leitura-itens li { overflow-wrap: anywhere; padding-left: 1.15em; text-indent: -1.15em; }
+.leitura-itens .ok::before { content: "✓ "; color: var(--good); font-weight: 700; }
+.leitura-itens .falta { color: var(--muted); }
+.leitura-itens .falta::before { content: "• "; }
+.leitura-itens .alerta { color: var(--danger); font-weight: 600; }
+.link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; font-size: .82rem; cursor: pointer; text-decoration: underline; }
+input.lido, select.lido { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
 /* categorias */
 .cats { display: flex; flex-direction: column; gap: 10px; }
 .cat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: .88rem; }

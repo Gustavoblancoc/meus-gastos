@@ -4,6 +4,7 @@ import {
   esc, limpaDados, gerarCSV,
 } from './nucleo.js';
 import { carregar, salvar } from './armazenamento.js';
+import { interpretarNota } from './nota.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -72,6 +73,7 @@ function preencher(g) {
   $('fatura').value = g.fatura || ''; syncFatura();
 }
 function limpar() {
+  fecharLeitura();
   editId = null; setC($('valor'), 0); $('desc').value = ''; setForma('credito'); $('cat').value = CATS[0]; $('fatura').value = ''; syncFatura();
   $('data').value = mes === hoje().slice(0, 7) ? hoje() : mes + '-01';
   $('formtitle').textContent = 'Novo gasto'; $('salvar').textContent = 'Adicionar gasto'; $('cancelar').hidden = true; $('msg').textContent = '';
@@ -88,12 +90,21 @@ $('form').addEventListener('submit', (e) => {
   if (formaSel() === 'credito' && fat && !mesOk(fat)) { $('msg').textContent = 'Mês da fatura inválido. Use o formato AAAA-MM.'; $('fatura').focus(); return; }
   if (formaSel() === 'credito' && fat && fat < data.slice(0, 7)) { $('msg').textContent = 'A fatura não pode ser de um mês antes da compra.'; $('fatura').focus(); return; }
 
+  const repetida = notaPendente && gastos.find((x) => x.nota === notaPendente && x.id !== editId);
+  if (repetida && !confirmouRepetida) {
+    confirmouRepetida = true;
+    $('msg').textContent = `Essa nota já foi lançada em ${repetida.data.split('-').reverse().join('/')} (${brl(repetida.valor)}). Toque de novo em “${$('salvar').textContent}” para lançar mesmo assim.`;
+    return;
+  }
+
   const anterior = editId ? gastos.find((x) => x.id === editId) : null;
   const g = {
     id: editId || novoId(), tipo: 'gasto', valor, desc: $('desc').value.trim().slice(0, 80), forma: formaSel(),
     cat: CATS.includes($('cat').value) ? $('cat').value : 'Outros', data, criado: anterior?.criado || Date.now(),
   };
   if (g.forma === 'credito' && fat) g.fatura = fat;
+  const nota = notaPendente || anterior?.nota;
+  if (nota) g.nota = nota;
 
   const antes = gastos;
   const era = editId;
@@ -317,6 +328,109 @@ window.addEventListener('storage', (e) => {
   ({ gastos, limites, notas } = carregar());
   render();
 });
+
+/* ---------- leitor de nota fiscal ---------- */
+let notaPendente = null;      // chave da NFC-e lida no QR, guardada junto com o gasto
+let confirmouRepetida = false;
+let fotoURL = null;
+let leituraAtual = 0;         // ignora leituras antigas se a pessoa escolher outra foto no meio
+const CAMPOS_LIDOS = ['valor', 'desc', 'cat', 'data'];
+
+function fecharLeitura() {
+  leituraAtual++;
+  notaPendente = null;
+  confirmouRepetida = false;
+  $('leitura').hidden = true;
+  if (fotoURL) { URL.revokeObjectURL(fotoURL); fotoURL = null; }
+  CAMPOS_LIDOS.forEach((id) => $(id).classList.remove('lido'));
+}
+$('leitura-fechar').addEventListener('click', () => {
+  leituraAtual++;
+  $('leitura').hidden = true;
+  if (fotoURL) { URL.revokeObjectURL(fotoURL); fotoURL = null; }
+});
+// Assim que a pessoa mexe num campo preenchido pela leitura, o destaque some.
+CAMPOS_LIDOS.forEach((id) => ['input', 'change'].forEach((ev) => $(id).addEventListener(ev, () => $(id).classList.remove('lido'))));
+
+function item(lista, classe, texto) {
+  const li = document.createElement('li');
+  li.className = classe;
+  li.textContent = texto; // texto vindo da foto: sempre como texto, nunca como HTML
+  lista.append(li);
+}
+
+function mostrarProgresso(p, primeiraVez) {
+  const pct = Math.round(Math.max(0, Math.min(1, p)) * 100);
+  $('leitura-barra').style.width = pct + '%';
+  $('leitura-titulo').textContent = `Lendo a nota… ${pct}%` + (primeiraVez && pct < 30 ? ' (na primeira vez o leitor é baixado, uns 5 MB)' : '');
+}
+
+let jaUsouLeitor = false;
+$('foto').addEventListener('change', async (e) => {
+  const arquivo = e.target.files?.[0];
+  e.target.value = '';
+  if (!arquivo) return;
+  const minha = ++leituraAtual;
+  notaPendente = null;
+  confirmouRepetida = false;
+  if (fotoURL) URL.revokeObjectURL(fotoURL);
+  fotoURL = URL.createObjectURL(arquivo);
+  $('leitura-img').src = fotoURL;
+  $('leitura-itens').replaceChildren();
+  $('leitura-barra-box').hidden = false;
+  $('leitura').hidden = false;
+  $('foto').disabled = true;
+  const primeiraVez = !jaUsouLeitor;
+  mostrarProgresso(0, primeiraVez);
+
+  try {
+    const { lerFotoDaNota } = await import('./leitor.js');
+    const { texto, qr } = await lerFotoDaNota(arquivo, (p) => { if (minha === leituraAtual) mostrarProgresso(p, primeiraVez); });
+    jaUsouLeitor = true;
+    if (minha !== leituraAtual) return;
+    aplicarLeitura(interpretarNota(texto, qr));
+  } catch (err) {
+    if (minha !== leituraAtual) return;
+    $('leitura-barra-box').hidden = true;
+    $('leitura-titulo').textContent = 'Não deu para ler essa foto';
+    item($('leitura-itens'), 'falta', err?.name === 'ErroLeitura' ? err.message : 'Tente outra foto, com a nota inteira, reta e bem iluminada.');
+    console.error(err);
+  } finally {
+    $('foto').disabled = false;
+  }
+});
+
+function aplicarLeitura(r) {
+  const itens = $('leitura-itens');
+  $('leitura-barra-box').hidden = true;
+  itens.replaceChildren();
+
+  if (r.total) { setC($('valor'), r.total); $('valor').classList.add('lido'); item(itens, 'ok', `Valor: ${brl(r.total)}`); }
+  else item(itens, 'falta', 'Valor: não encontrei, digite no campo');
+
+  if (r.forma) { setForma(r.forma); syncFatura(); item(itens, 'ok', `Pagamento: ${F[r.forma].nome}`); }
+  else item(itens, 'falta', 'Pagamento: escolha abaixo');
+
+  if (r.data && dataOk(r.data)) {
+    $('data').value = r.data; $('data').classList.add('lido');
+    item(itens, 'ok', `Data: ${r.data.split('-').reverse().join('/')}${r.horario ? ' às ' + r.horario : ''}`);
+  } else item(itens, 'falta', 'Data: confira no campo');
+
+  if (r.loja) item(itens, 'ok', `Local: ${r.loja}`);
+  if (r.descricao) { $('desc').value = r.descricao.slice(0, 80); $('desc').classList.add('lido'); }
+  if (r.categoria && CATS.includes(r.categoria)) { $('cat').value = r.categoria; $('cat').classList.add('lido'); item(itens, 'ok', `Categoria sugerida: ${r.categoria}`); }
+
+  if (r.chave) {
+    notaPendente = r.chave;
+    item(itens, 'ok', 'QR Code da nota fiscal lido');
+    const repetida = gastos.find((x) => x.nota === r.chave && x.id !== editId);
+    if (repetida) item(itens, 'alerta', `Atenção: essa nota já foi lançada em ${repetida.data.split('-').reverse().join('/')} (${brl(repetida.valor)}).`);
+  }
+
+  $('leitura-titulo').textContent = r.total ? 'Pronto! Confira e toque em “Adicionar gasto”.' : 'Li a nota, mas falta o valor.';
+  $('msg').textContent = '';
+  (r.total ? $('salvar') : $('valor')).focus({ preventScroll: true });
+}
 
 /* ---------- dica para instalar no celular ---------- */
 // Aparece só no celular, só no navegador (não no app já instalado) e some de vez ao tocar em "Entendi".

@@ -13,7 +13,7 @@
   <a href="https://gustavoblancoc.github.io/meus-gastos/"><img src="https://img.shields.io/badge/abrir%20o%20app-0e3a2c?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Abrir o app"></a>
   <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/testes.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/testes.yml/badge.svg" alt="Testes"></a>
   <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml/badge.svg" alt="Análise de segurança"></a>
-  <img src="https://img.shields.io/badge/bibliotecas%20no%20app-0-0d6a4d?style=flat-square" alt="Nenhuma biblioteca de terceiros no app">
+  <img src="https://img.shields.io/badge/conex%C3%B5es%20externas-0-0d6a4d?style=flat-square" alt="Nenhuma conexão externa">
   <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-0d6a4d?style=flat-square" alt="Licença MIT">
 </p>
 
@@ -35,6 +35,7 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
 
 | Recurso | Como funciona |
 | --- | --- |
+| 📷 **Leitor de nota fiscal** | Tire uma foto da nota e o app preenche valor, forma de pagamento, data, local e categoria. Ele até escreve "Jantar" ou "Almoço" pelo horário (veja abaixo) |
 | 💰 **Resumo do mês** | Total gasto, número de lançamentos, média por dia e comparação com o mês anterior |
 | 💳 **Quatro formas de pagamento** | Crédito, débito, Vale Refeição e Vale Alimentação, cada uma com sua cor. Toque num cartão para filtrar a lista |
 | 🧾 **Ciclo da fatura** | No crédito, você pode dizer em qual fatura o gasto vai cair. Ele passa a contar no mês da fatura, e não no da compra |
@@ -58,6 +59,36 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
     <td align="center"><sub>No celular</sub></td>
   </tr>
 </table>
+
+## 📷 Leitor de nota fiscal
+
+Em vez de digitar, tire uma foto da nota. O app lê a nota e preenche o formulário para você só conferir.
+
+<p align="center">
+  <img src="docs/leitor-nota.png" alt="Leitor de nota fiscal preenchendo o formulário" width="360">
+</p>
+
+**O que ele lê**
+
+| Informação | Como ele descobre |
+| --- | --- |
+| 💰 **Valor** | Procura "Valor a pagar", "Valor total" ou "Total" e ignora itens, tributos, descontos e troco |
+| 💳 **Forma de pagamento** | Reconhece Cartão de Crédito, Débito, Vale Refeição e Vale Alimentação, inclusive pelas bandeiras: Alelo, Ticket, Sodexo, Pluxee, VR, Caju e outras |
+| 📅 **Data e hora** | A data e o horário em que a nota foi emitida |
+| 🏪 **Local** | O nome do estabelecimento, no topo da nota (sem "LTDA") |
+| 🏷️ **Categoria** | Pelo tipo de lugar: restaurante vira Alimentação, posto vira Transporte, drogaria vira Saúde, supermercado vira Mercado... |
+| 🍽️ **Descrição** | Em restaurantes, usa o horário: *Café da manhã*, *Almoço*, *Lanche* ou *Jantar*. Exemplo: **"Jantar · Pizzaria Bella Napoli"** |
+| 🔲 **QR Code da NFC-e** | Guarda a chave de acesso da nota para **avisar se você tentar lançar a mesma nota duas vezes** |
+
+**Você sempre confere.** O app nunca salva sozinho: ele preenche os campos, destaca em verde o que leu e espera você tocar em "Adicionar gasto". Se algo vier errado, é só corrigir.
+
+**Dicas para uma boa leitura**
+
+- 📏 Enquadre a nota inteira, reta e sem dobras
+- 💡 Use boa luz e evite sombra do celular por cima
+- 🧾 Nota muito apagada (papel térmico velho) pode não dar para ler. Aí é só digitar
+
+**Privacidade:** a leitura acontece **no seu próprio celular**. A foto não é enviada para nenhum servidor e não fica guardada no app. Na primeira vez, o leitor baixa uns 5 MB do próprio site do Meus Gastos. Depois fica salvo no aparelho.
 
 ## 📱 Instale no celular
 
@@ -122,7 +153,19 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 
 **O que é:** uma regra, dentro da própria página, que diz ao navegador de onde ele pode carregar código, estilos, fontes e imagens.
 
-**Como está configurada:** no modo mais fechado possível. **Tudo vem do próprio app**, e nenhuma conexão com servidor externo é permitida (`connect-src 'none'`). Até as fontes ficam guardadas no projeto, em vez de vir do Google. Se uma falha passasse despercebida, o navegador ainda bloquearia o código invasor, e não teria para onde mandar os seus dados.
+**Como está configurada:** no modo mais fechado possível. **Tudo vem do próprio app**, e o navegador não pode se conectar com nenhum outro site (`connect-src 'self'`). Até as fontes ficam guardadas no projeto, em vez de vir do Google. Se uma falha passasse despercebida, o navegador ainda bloquearia o código invasor, e ele não teria para onde mandar os seus dados.
+
+A única liberação extra é `wasm-unsafe-eval`. Ela permite rodar o "motor" do leitor de nota, que usa WebAssembly, um formato rápido de código já compilado. Mesmo assim, ela **não** permite executar texto como código JavaScript, que é o que um ataque precisaria.
+
+</details>
+
+<details>
+<summary><b>Foto da nota tratada como desconhecida</b></summary>
+<br>
+
+**O risco:** uma nota (ou uma foto montada) com um texto ou QR Code feito para atacar o app, por exemplo um link malicioso ou um texto com código escondido.
+
+**A proteção:** tudo o que é lido da foto é tratado como **texto comum**: entra nos campos do formulário e na tela sem nunca virar código. O QR Code só é **lido**. O app nunca abre o link nem acessa o endereço que está nele, e só aceita QR Codes com o formato oficial da NFC-e e uma chave de acesso válida (com o dígito verificador conferido). A foto também tem tamanho máximo, para não travar o celular.
 
 </details>
 
@@ -137,12 +180,19 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 </details>
 
 <details>
-<summary><b>Zero dependências de terceiros</b></summary>
+<summary><b>Poucas bibliotecas, todas dentro do projeto</b></summary>
 <br>
 
-**O cuidado:** o app que vai para o navegador não usa nenhuma biblioteca externa. Todo o código foi escrito para ele. A única ferramenta de fora (Playwright) é usada só para rodar os testes e nunca chega a quem usa o app.
+**O cuidado:** o app foi escrito do zero, sem framework. As únicas bibliotecas de fora são as duas do leitor de nota, que fazem um trabalho especializado:
 
-**Por que importa:** muitas falhas de segurança chegam por bibliotecas desatualizadas. Sem dependências, não há falha de terceiros para herdar. O teste da página confirma: ao abrir o app, **nenhuma requisição sai para fora do próprio site**.
+| Biblioteca | Para que serve | Licença |
+| --- | --- | --- |
+| [Tesseract.js](https://github.com/naptha/tesseract.js) | Lê o texto da foto (OCR) | Apache 2.0 |
+| [jsQR](https://github.com/cozmo/jsQR) | Lê o QR Code da NFC-e | Apache 2.0 |
+
+**Por que isso é seguro:** as duas ficam **guardadas dentro do próprio projeto** (pasta `vendor/`), em vez de serem carregadas de outro site. Elas só são baixadas quando alguém usa o leitor. O Dependabot avisa toda semana se sair versão nova, e os testes conferem se a cópia no projeto é a mesma versão instalada.
+
+**Nenhuma conexão externa:** o teste da página confirma que, ao usar o app e o leitor, **nenhuma requisição sai para fora do próprio site**.
 
 </details>
 
@@ -170,9 +220,9 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 
 O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a cada mudança no código e, de novo, toda segunda-feira.
 
-**1. Testes das regras (8 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado e CSV injection.
+**1. Testes das regras (18 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e).
 
-**2. Testes de ponta a ponta (22 cenários, no computador e no celular, 44 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, filtra, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
+**2. Testes de ponta a ponta (26 cenários, no computador e no celular, 52 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, filtra, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code e um mercado no débito), confere se cada campo foi preenchido certo, testa o aviso de nota repetida, tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
 
 O selo verde no topo desta página mostra que **todos passaram**. Se uma mudança quebrar qualquer coisa, o selo fica vermelho antes de o problema chegar a quem usa o app.
 
@@ -187,6 +237,7 @@ O selo verde no topo desta página mostra que **todos passaram**. Se uma mudanç
 | **JavaScript** (módulos ES) | Toda a lógica, sem biblioteca nenhuma |
 | **localStorage** | Guardar os dados no próprio navegador |
 | **Node.js** (`node:test`) | Testar as regras do app |
+| **Tesseract.js** e **jsQR** | Ler o texto e o QR Code da foto da nota, no próprio aparelho |
 | **Playwright** | Testar o app num navegador de verdade, no computador e no celular |
 | **GitHub Actions** | Rodar os testes e a análise de segurança a cada mudança |
 | **CodeQL** e **Dependabot** | Procurar falhas de segurança e manter as ferramentas atualizadas, automaticamente |
@@ -203,13 +254,17 @@ meus-gastos/
 ├── js/
 │   ├── nucleo.js         # regras: dinheiro, datas, validação, CSV (testado)
 │   ├── armazenamento.js  # salvar e carregar do navegador
+│   ├── nota.js           # entende o texto da nota fiscal (testado)
+│   ├── leitor.js         # lê a foto: texto (OCR) e QR Code
 │   └── app.js            # tela: formulário, resumo, lista
+├── vendor/               # bibliotecas do leitor de nota, guardadas no projeto
 ├── test/                 # testes das regras
-├── e2e/                  # testes de ponta a ponta no navegador
+├── e2e/                  # testes de ponta a ponta no navegador (com notas de exemplo)
+├── scripts/vendor.mjs    # copia as bibliotecas do leitor para vendor/
 └── docs/                 # imagens deste README
 ```
 
-As regras ficam separadas da tela (`nucleo.js`) justamente para poderem ser testadas sozinhas, sem abrir navegador.
+As regras ficam separadas da tela (`nucleo.js` e `nota.js`) justamente para poderem ser testadas sozinhas, sem abrir navegador.
 
 ## ▶️ Como rodar no seu computador
 
