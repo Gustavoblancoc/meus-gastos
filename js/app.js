@@ -2,9 +2,9 @@
 import {
   FORMAS, F, CATS, MAX_CENT, brl, parseBRL, iso, dataOk, mesOk, mesShift, diasNoMes, mesDe,
   esc, limpaDados, gerarCSV,
-} from './nucleo.js?v=8c0acae795';
-import { carregar, salvar } from './armazenamento.js?v=8c0acae795';
-import { interpretarNota } from './nota.js?v=8c0acae795';
+} from './nucleo.js?v=75a25ad91d';
+import { carregar, salvar } from './armazenamento.js?v=75a25ad91d';
+import { interpretarNota } from './nota.js?v=75a25ad91d';
 
 const $ = (id) => document.getElementById(id);
 
@@ -48,7 +48,6 @@ function mask(el) {
 /* ---------- estado ---------- */
 let { gastos, limites, notas } = carregar();
 let mes = hoje().slice(0, 7);
-let filtro = null;
 let busca = '';
 let editId = null;
 
@@ -143,7 +142,7 @@ function syncLimInputs() {
 }
 
 /* ---------- navegação entre meses ---------- */
-function irMes(m) { mes = m; filtro = null; $('nota').dataset.dirty = ''; if (!editId) $('data').value = mes === hoje().slice(0, 7) ? hoje() : mes + '-01'; render(); }
+function irMes(m) { mes = m; $('nota').dataset.dirty = ''; if (!editId) $('data').value = mes === hoje().slice(0, 7) ? hoje() : mes + '-01'; render(); }
 $('prev').addEventListener('click', () => irMes(mesShift(mes, -1)));
 $('next').addEventListener('click', () => irMes(mesShift(mes, 1)));
 $('hoje').addEventListener('click', () => irMes(hoje().slice(0, 7)));
@@ -194,25 +193,23 @@ function render() {
   aplicarBarras($('methods'));
 
   // categorias
-  const base = filtro ? lista.filter((g) => g.forma === filtro) : lista, totBase = soma(base);
-  const porCat = {}; base.forEach((g) => { porCat[g.cat] = (porCat[g.cat] || 0) + g.valor; });
+  const totBase = tot;
+  const porCat = {}; lista.forEach((g) => { porCat[g.cat] = (porCat[g.cat] || 0) + g.valor; });
   const ord = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
-  $('catnote').textContent = filtro ? 'Só ' + F[filtro].nome : '';
   $('cats').innerHTML = ord.length
     ? ord.map(([c, v]) => `<div class="cat"><span class="n">${esc(c)}<span class="p num">${Math.round((v / totBase) * 100)}%</span></span><span class="num">${brl(v)}</span><span class="bar"><i data-w="${((v / ord[0][1]) * 100).toFixed(1)}"></i></span></div>`).join('')
     : '<p class="note">As categorias aparecem aqui quando você lançar gastos neste mês.</p>';
   aplicarBarras($('cats'));
 
-  $('filtro').innerHTML = filtro ? `<button type="button" class="filterchip c-${filtro}" id="limpafiltro"><span class="dot"></span>${F[filtro].nome} ✕</button>` : '';
   renderLista();
 }
 
 function renderLista() {
   const lista = doMes(mes)
-    .filter((g) => (!filtro || g.forma === filtro) && (!busca || (g.desc + ' ' + g.cat).toLocaleLowerCase('pt-BR').includes(busca)))
+    .filter((g) => !busca || (g.desc + ' ' + g.cat).toLocaleLowerCase('pt-BR').includes(busca))
     .sort((a, b) => b.data.localeCompare(a.data) || b.criado - a.criado);
   if (!lista.length) {
-    const titulo = busca ? 'Nada encontrado' : filtro ? 'Nada pago com ' + F[filtro].nome : 'Nenhum gasto em ' + mesNome(mes);
+    const titulo = busca ? 'Nada encontrado' : 'Nenhum gasto em ' + mesNome(mes);
     $('lista').innerHTML = `<div class="empty"><b>${esc(titulo)}</b>${busca ? 'Tente outra palavra.' : 'Digite o valor, escolha a forma de pagamento e toque em “Adicionar gasto”.'}</div>`;
     return;
   }
@@ -231,7 +228,6 @@ function renderLista() {
   }).join('');
 }
 
-$('filtro').addEventListener('click', (e) => { if (e.target.closest('#limpafiltro')) { filtro = null; render(); } });
 $('lista').addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.ed) {
@@ -303,23 +299,17 @@ $('restaurar').addEventListener('change', async (e) => {
   if (bruto?.app !== 'meus-gastos') { toast('Esse arquivo não é um backup do Meus Gastos.', { erro: true }); return; }
   const novo = limpaDados(bruto);
   const descartados = (Array.isArray(bruto.gastos) ? bruto.gastos.length : 0) - novo.gastos.length;
-  if (gastos.length && !confirmarSubstituir()) return;
-  const antes = { gastos, limites, notas };
-  ({ gastos, limites, notas } = novo);
-  if (!persistir()) { ({ gastos, limites, notas } = antes); return; }
-  render();
-  toast(`${novo.gastos.length} gastos restaurados.` + (descartados > 0 ? ` ${descartados} itens inválidos foram ignorados.` : ''));
+  const aplicar = () => {
+    const antes = { gastos, limites, notas };
+    ({ gastos, limites, notas } = novo);
+    if (!persistir()) { ({ gastos, limites, notas } = antes); return; }
+    render();
+    toast(`${novo.gastos.length} gastos restaurados.` + (descartados > 0 ? ` ${descartados} itens inválidos foram ignorados.` : ''));
+  };
+  // Restaurar substitui tudo: se já há gastos, pede confirmação com um botão no aviso.
+  if (gastos.length) toast(`Substituir os ${gastos.length} gastos atuais pelos ${novo.gastos.length} do backup?`, { acao: 'Substituir', fn: aplicar });
+  else aplicar();
 });
-
-// Restaurar substitui tudo: pede um segundo toque para confirmar, sem caixa de diálogo do navegador.
-let confirmando = false;
-function confirmarSubstituir() {
-  if (confirmando) { confirmando = false; return true; }
-  confirmando = true;
-  toast('Restaurar vai substituir os gastos atuais. Escolha o arquivo de novo para confirmar.');
-  setTimeout(() => { confirmando = false; }, 8000);
-  return false;
-}
 
 /* ---------- outras abas ---------- */
 window.addEventListener('storage', (e) => {
@@ -383,7 +373,7 @@ $('foto').addEventListener('change', async (e) => {
   mostrarProgresso(0, primeiraVez);
 
   try {
-    const { lerFotoDaNota } = await import('./leitor.js?v=8c0acae795');
+    const { lerFotoDaNota } = await import('./leitor.js?v=75a25ad91d');
     const { texto, qr } = await lerFotoDaNota(arquivo, (p) => { if (minha === leituraAtual) mostrarProgresso(p, primeiraVez); });
     jaUsouLeitor = true;
     if (minha !== leituraAtual) return;

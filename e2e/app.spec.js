@@ -217,9 +217,9 @@ test('restaurar por cima de dados existentes pede confirmação', async ({ page 
   await page.locator('summary', { hasText: 'Backup dos dados' }).click();
   const backup = { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'meus-gastos', gastos: [{ id: 'z1', tipo: 'gasto', valor: 777, forma: 'debito', data: '2026-12-01', cat: 'Outros' }, { id: 'ruim', tipo: 'gasto', valor: -5 }] })) };
   await page.locator('#restaurar').setInputFiles(backup);
-  await expect(page.locator('#toasttxt')).toContainText('Escolha o arquivo de novo para confirmar');
-  await expect(page.locator('#total')).toHaveText('R$ 5,00');
-  await page.locator('#restaurar').setInputFiles(backup);
+  await expect(page.locator('#toasttxt')).toHaveText('Substituir os 1 gastos atuais pelos 1 do backup?');
+  await expect(page.locator('#total')).toHaveText('R$ 5,00'); // nada muda sem confirmar
+  await page.locator('#toastbtn').click();
   await expect(page.locator('#toasttxt')).toHaveText('1 gastos restaurados. 1 itens inválidos foram ignorados.');
   await expect(page.locator('#total')).toHaveText('R$ 7,77');
 });
@@ -316,5 +316,59 @@ test.describe('leitor de nota fiscal', () => {
     await page.locator('#foto').setInputFiles({ name: 'nota.txt', mimeType: 'text/plain', buffer: Buffer.from('oi') });
     await expect(page.locator('#leitura-titulo')).toHaveText('Não deu para ler essa foto');
     await expect(page.locator('#leitura-itens')).toContainText('Escolha uma foto da nota.');
+  });
+});
+
+/* ---------- ataques simulados ---------- */
+
+test.describe('ataques simulados', () => {
+  test('backup malicioso: código escondido, poluição de objeto e dados absurdos', async ({ page }) => {
+    const malicioso = {
+      app: 'meus-gastos',
+      __proto__: { hackeado: true },
+      constructor: { prototype: { hackeado: true } },
+      gastos: [
+        { id: 'ok1', tipo: 'gasto', valor: 1000, forma: 'debito', data: '2026-12-01', cat: 'Outros', desc: '<img src=x onerror="window.__hack=1">' },
+        { id: '"><script>window.__hack=2</script>', tipo: 'gasto', valor: 100, forma: 'debito', data: '2026-12-01' },
+        { id: 'ok2', tipo: 'gasto', valor: 1e30, forma: 'debito', data: '2026-12-01' },
+        { id: 'ok3', tipo: 'gasto', valor: 500, forma: '__proto__', data: '2026-12-01' },
+        { id: 'ok4', tipo: 'gasto', valor: 500, forma: 'debito', data: '2026-02-31' },
+      ],
+      notas: { '2026-12': '<svg onload="window.__hack=3">', '__proto__': 'x' },
+      limites: { vr: 'DROP TABLE', va: -999 },
+    };
+    const texto = JSON.stringify(malicioso).replace('"__proto__":{"hackeado":true}', '"__proto__":{"hackeado":true},"x":1');
+    await page.locator('summary', { hasText: 'Backup dos dados' }).click();
+    await page.locator('#restaurar').setInputFiles({ name: 'mal.json', mimeType: 'application/json', buffer: Buffer.from(texto) });
+    await expect(page.locator('#toasttxt')).toHaveText('1 gastos restaurados. 4 itens inválidos foram ignorados.');
+    await expect(page.locator('.item .t')).toHaveText('<img src=x onerror="window.__hack=1">');
+    await expect(page.locator('#obstxt')).toHaveText('<svg onload="window.__hack=3">');
+    expect(await page.evaluate(() => [window.__hack, ({}).hackeado, Object.prototype.hackeado])).toEqual([undefined, undefined, undefined]);
+  });
+
+  test('backup gigante é recusado sem travar', async ({ page }) => {
+    await page.locator('summary', { hasText: 'Backup dos dados' }).click();
+    await page.locator('#restaurar').setInputFiles({ name: 'grande.json', mimeType: 'application/json', buffer: Buffer.alloc(6 * 1024 * 1024, 32) });
+    await expect(page.locator('#toasttxt')).toHaveText('Arquivo grande demais para ser um backup do Meus Gastos.');
+  });
+
+  test('foto com resolução absurda é recusada antes de travar o celular', async ({ page }) => {
+    // PNG de 10.000 × 10.000 (100 megapixels), pequeno no disco: o truque de quem quer travar o app.
+    const png = await page.evaluate(async () => {
+      const c = new OffscreenCanvas(10000, 10000);
+      c.getContext('2d').fillRect(0, 0, 1, 1);
+      const b = await c.convertToBlob({ type: 'image/png' });
+      return Array.from(new Uint8Array(await b.arrayBuffer()));
+    });
+    await page.locator('#foto').setInputFiles({ name: 'bomba.png', mimeType: 'image/png', buffer: Buffer.from(png) });
+    await expect(page.locator('#leitura-itens')).toContainText('resolução grande demais', { timeout: 30_000 });
+  });
+
+  test('o app se recusa a funcionar dentro de outro site (clickjacking)', async ({ context }) => {
+    // Uma página "atacante" em branco, que tenta mostrar o app escondido dentro dela.
+    const atacante = await context.newPage();
+    await atacante.setContent('<iframe src="http://127.0.0.1:4173/" width="400" height="300"></iframe>');
+    const frame = atacante.frameLocator('iframe');
+    await expect(frame.locator('body')).toHaveText('Por segurança, o Meus Gastos só funciona aberto diretamente no navegador.');
   });
 });

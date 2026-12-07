@@ -25,7 +25,7 @@ export function brl(c) {
 
 // Entende "R$ 1.234,56", "12,5", "12.50" e devolve centavos (nunca negativo, nunca acima do teto).
 export function parseBRL(t) {
-  let s = String(t ?? '').replace(/[^\d,.\-]/g, '');
+  let s = String(t ?? '').slice(0, 40).replace(/[^\d,.-]/g, '');
   if (!s) return 0;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else if ((s.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(s)) s = s.replace(/\./g, '');

@@ -15,6 +15,8 @@ export default defineConfig({
   projects: [
     { name: 'computador', use: { ...devices['Desktop Chrome'] } },
     { name: 'celular', use: { ...devices['Pixel 7'] } },
+    // iPhone com o motor do Safari (WebKit). Roda no GitHub; no computador, com WEBKIT=1.
+    ...(process.env.CI || process.env.WEBKIT ? [{ name: 'iphone-safari', use: { ...devices['iPhone 13'] } }] : []),
   ],
   webServer: {
     command: 'python3 -m http.server 4173 --bind 127.0.0.1',

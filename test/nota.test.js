@@ -160,3 +160,12 @@ test('lê a chave impressa quando o QR Code não dá para ler', () => {
   assert.equal(extrairChave('3526 1212 0000 0000 0000 0000 0000 0000 0000 0000 0000'), null, 'dígito verificador errado');
   assert.equal(interpretarNota(`TOTAL 10,00\n${impressa}`).chave, ch);
 });
+
+test('texto gigante montado para travar o leitor (ReDoS) é lido rápido', () => {
+  const ataques = ['VALOR A PAGAR ' + '9'.repeat(50000), '1.'.repeat(25000), 'TOTAL 1\n'.repeat(6000), '0O.1I,S '.repeat(6000)];
+  for (const a of ataques) {
+    const t = performance.now();
+    interpretarNota(a);
+    assert.ok(performance.now() - t < 300, `demorou demais: ${a.slice(0, 20)}...`);
+  }
+});

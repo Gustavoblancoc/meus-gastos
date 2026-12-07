@@ -145,9 +145,9 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 <summary><b>Backup adulterado</b></summary>
 <br>
 
-**O risco:** alguém mandar um "backup" modificado com dados estranhos, valores negativos, datas impossíveis ou código escondido, para bagunçar ou atacar o app.
+**O risco:** alguém mandar um "backup" modificado com dados estranhos, valores negativos ou gigantes, datas impossíveis, código escondido ou campos especiais como `__proto__`. Esse último é a técnica de "poluição de objeto", que tenta mudar o comportamento do próprio JavaScript.
 
-**A proteção:** cada item do backup é conferido um por um. O que estiver fora do padrão é descartado, e o app avisa quantos itens foram ignorados. O arquivo também tem tamanho máximo (5 MB) e precisa ser do próprio Meus Gastos.
+**A proteção:** cada item do backup é conferido um por um, e só os campos conhecidos são copiados. O que estiver fora do padrão é descartado, e o app avisa quantos itens foram ignorados. O arquivo tem tamanho máximo (5 MB), precisa ser do próprio Meus Gastos e, se já existirem gastos, nada é substituído sem você tocar em **Substituir**. Um teste automático restaura um backup com todos esses ataques juntos e confere que nenhum funciona.
 
 </details>
 
@@ -170,6 +170,30 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 **Como está configurada:** no modo mais fechado possível. **Tudo vem do próprio app**, e o navegador não pode se conectar com nenhum outro site (`connect-src 'self'`). Até as fontes ficam guardadas no projeto, em vez de vir do Google. Se uma falha passasse despercebida, o navegador ainda bloquearia o código invasor, e ele não teria para onde mandar os seus dados.
 
 A única liberação extra é `wasm-unsafe-eval`. Ela permite rodar o "motor" do leitor de nota, que usa WebAssembly, um formato rápido de código já compilado. Mesmo assim, ela **não** permite executar texto como código JavaScript, que é o que um ataque precisaria.
+
+</details>
+
+<details>
+<summary><b>Proteção contra travamento (ReDoS e "foto-bomba")</b></summary>
+<br>
+
+**O risco:** um ataque que não rouba nada, mas **trava o celular**. Por exemplo, uma nota montada com milhares de números seguidos, feita para deixar as regras de leitura de texto lentíssimas (ReDoS), ou uma imagem minúscula no disco com 100 megapixels de resolução.
+
+**A proteção:**
+- o texto lido da foto é cortado em tamanhos que nenhuma nota de verdade passa (20 mil caracteres, 400 linhas, 160 caracteres por linha), e cada regra de leitura tem limite de tamanho. Num teste com 50 mil caracteres maliciosos, o pior caso caiu de **10 segundos para menos de 2 milésimos de segundo**;
+- fotos acima de 60 megapixels são recusadas antes de serem processadas;
+- se uma leitura passar de 90 segundos, ela é cancelada e o leitor reinicia;
+- o leitor é desligado 2 minutos depois do último uso, para devolver a memória ao celular.
+
+</details>
+
+<details>
+<summary><b>Ações do GitHub fixadas pela "impressão digital"</b></summary>
+<br>
+
+**O risco:** os testes automáticos usam ferramentas prontas do GitHub (as *actions*). Se alguém invadisse uma dessas ferramentas e trocasse o código por trás de uma versão, o projeto passaria a rodar o código invasor.
+
+**A proteção:** cada ferramenta está fixada pelo código único do commit (o SHA), e não só pelo número da versão. Esse código não pode ser trocado. O Dependabot avisa quando sai versão nova, já com o código novo.
 
 </details>
 
@@ -234,9 +258,13 @@ A única liberação extra é `wasm-unsafe-eval`. Ela permite rodar o "motor" do
 
 O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a cada mudança no código e, de novo, toda segunda-feira.
 
-**1. Testes das regras (22 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e), inclusive casos tirados de fotos reais, como número picotado pela sombra.
+**1. Testes das regras (23 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection, travamento por texto gigante (ReDoS) e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e), inclusive casos tirados de fotos reais, como número picotado pela sombra.
 
-**2. Testes de ponta a ponta (28 cenários, no computador e no celular, 56 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque), confere se cada campo foi preenchido certo, testa o aviso de nota repetida, tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
+**2. Testes de ponta a ponta (32 cenários).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque).
+
+Cada cenário roda em **três aparelhos**: computador (Chrome), celular Android (Chrome) e **iPhone (Safari)**, num total de 96 testes.
+
+**3. Ataques simulados.** Os testes também atacam o app de propósito: código escondido no texto, backup malicioso com poluição de objeto, backup gigante, foto com resolução absurda e o app escondido dentro de outro site (clickjacking). Também conferem que não aparece nenhum erro nem nenhuma conexão externa.
 
 O selo verde no topo desta página mostra que **todos passaram**. Se uma mudança quebrar qualquer coisa, o selo fica vermelho antes de o problema chegar a quem usa o app.
 
@@ -292,6 +320,8 @@ python3 -m http.server 8000
 ```
 
 Depois abra **http://localhost:8000**.
+
+Funciona nos navegadores atuais. No iPhone, precisa do iOS 16.4 ou mais recente.
 
 Para rodar os testes, com Node.js 20 ou mais recente:
 

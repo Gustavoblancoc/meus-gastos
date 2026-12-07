@@ -10,13 +10,13 @@ export const normalizar = (s) =>
 // Leitura de câmera confunde letras e números. Corrige só dentro de trechos que parecem valores.
 // Não mexe em letras grudadas em palavras (o "l" de "Subtotal" não vira 1).
 function corrigirNumeros(linha) {
-  return linha.replace(/(?<!\p{L})(?=[\dOoIlSB.,]*\d)[\dOoIlSB][\dOoIlSB.,]*[.,]\s?[\dOoIlSB]{2}(?!\p{L})/gu, (m) =>
+  return linha.replace(/(?<!\p{L})(?=[\dOoIlSB.,]{0,15}\d)[\dOoIlSB][\dOoIlSB.,]{0,15}[.,]\s?[\dOoIlSB]{2}(?!\p{L})/gu, (m) =>
     m.replace(/[Oo]/g, '0').replace(/[Il]/g, '1').replace(/S/g, '5').replace(/B/g, '8'));
 }
 
 // "1.234,56" / "1 234,56" / "87.50" / "87,5O" -> centavos
 // Milhar só com ponto: "1 262,00" costuma ser quantidade + valor, não mil e duzentos.
-const RE_VALOR = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)\s?[,.]\s?(\d{2})(?!\d)/g;
+const RE_VALOR = /(?<![\d.,])(\d{1,3}(?:\.\d{3}){1,3}|\d{1,9})\s?[,.]\s?(\d{2})(?!\d)/g;
 function valoresDaLinha(linha) {
   const out = [];
   for (const m of corrigirNumeros(linha).matchAll(RE_VALOR)) {
@@ -26,7 +26,12 @@ function valoresDaLinha(linha) {
   return out;
 }
 
-const linhasDe = (texto) => String(texto ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+// Proteção contra travamento: uma nota de verdade não passa de algumas centenas de linhas curtas.
+// Textos gigantes (de uma foto montada para atacar) são cortados antes de qualquer análise.
+const MAX_TEXTO = 20_000, MAX_LINHA = 160, MAX_LINHAS = 400;
+export const limitarTexto = (texto) => String(texto ?? '').slice(0, MAX_TEXTO);
+const linhasDe = (texto) =>
+  limitarTexto(texto).split(/\r?\n/, MAX_LINHAS).map((l) => l.slice(0, MAX_LINHA).trim()).filter(Boolean);
 
 /* ---------- total ---------- */
 
@@ -113,7 +118,7 @@ export function extrairPagamento(texto) {
 /* ---------- data e hora ---------- */
 
 export function extrairDataHora(texto) {
-  const t = String(texto ?? '');
+  const t = limitarTexto(texto);
   for (const m of t.matchAll(/(\d{2})\s?[/.-]\s?(\d{2})\s?[/.-]\s?(\d{4}|\d{2})(?:[\sT-]+(\d{2}):(\d{2}))?/g)) {
     const [, d, mo, a, h, mi] = m;
     const ano = a.length === 2 ? 2000 + Number(a) : Number(a);
@@ -198,7 +203,7 @@ const REGRAS_CATEGORIA = [
 
 export function sugerirCategoria(loja, texto) {
   // Olha o nome da loja e o começo da nota, sem o rodapé padrão da NFC-e ("Consumidor Eletrônica").
-  const alvo = normalizar(`${loja ?? ''}\n${String(texto ?? '').slice(0, 600)}`)
+  const alvo = normalizar(`${String(loja ?? '').slice(0, 80)}\n${String(texto ?? '').slice(0, 600)}`)
     .replace(/DOCUMENTO\s*AUXILIAR[\s\S]*?ELETRONICA/g, ' ')
     .replace(/CONSUMIDOR\s*ELETRONICA/g, ' ');
   // Primeiro pelo nome da loja; só depois pelo resto (um "CAFÉ" na lista de itens não faz do mercado uma cafeteria).
@@ -254,7 +259,7 @@ export function lerQRNFCe(conteudo) {
   if (!/^https?:\/\//i.test(s) || s.length > 1000) return null;
   let url;
   try { url = new URL(s); } catch { return null; }
-  let chave = null;
+  let chave;
   let valor = null;
   let dia = null;
 
@@ -283,7 +288,7 @@ export function lerQRNFCe(conteudo) {
 
 // A chave também vem impressa em 11 blocos de 4 números. Serve quando o QR Code não dá para ler.
 export function extrairChave(texto) {
-  for (const m of String(texto ?? '').matchAll(/\d[\d ]{42,70}\d/g)) {
+  for (const m of limitarTexto(texto).matchAll(/\d[\d ]{42,70}\d/g)) {
     const digitos = m[0].replace(/\D/g, '');
     for (let i = 0; i + 44 <= digitos.length; i++) {
       const chave = digitos.slice(i, i + 44);

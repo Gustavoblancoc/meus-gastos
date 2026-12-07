@@ -182,7 +182,6 @@ input.lido, select.lido { border-color: var(--accent); box-shadow: 0 0 0 1px var
 .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .search { flex: 1; min-width: 160px; }
 .search input { padding: 9px 12px; }
-.filterchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--c); background: var(--raised); border-radius: 999px; padding: 5px 10px; font-size: .8rem; font-weight: 600; cursor: pointer; }
 .day { display: flex; flex-direction: column; }
 .dayhead { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 14px 2px 6px; border-bottom: 1px solid var(--line); }
 .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); }

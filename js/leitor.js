@@ -1,9 +1,13 @@
 // Leitura da foto da nota: QR Code + texto (OCR). Tudo acontece no próprio aparelho.
 // As bibliotecas (≈ 5 MB) só são baixadas na primeira vez que alguém usa a câmera.
-import { lerQRNFCe } from './nota.js?v=8c0acae795';
+import { lerQRNFCe } from './nota.js?v=75a25ad91d';
 
 const BASE = new URL('../vendor/', import.meta.url).href;
 const MAX_FOTO = 25 * 1024 * 1024; // 25 MB
+const MAX_PIXELS = 60_000_000;      // 60 megapixels: mais que qualquer câmera de celular
+const TEMPO_MAXIMO = 90_000;        // 90 s: se passar disso, algo deu errado
+const LIBERAR_APOS = 120_000;       // desliga o leitor 2 min depois do último uso, para liberar memória
+let timerLiberar = null;
 let workerPromessa = null;
 let jsQRPromessa = null;
 
@@ -11,24 +15,35 @@ export class ErroLeitura extends Error {
   name = 'ErroLeitura';
 }
 
+// Foto com resolução absurda (feita para travar o celular) é recusada antes de ser processada.
+function conferirTamanho(img) {
+  if (!img.width || !img.height || img.width * img.height > MAX_PIXELS) {
+    img.close?.();
+    throw new ErroLeitura('Essa foto tem resolução grande demais. Tente outra.');
+  }
+  return img;
+}
+
 async function carregarImagem(arquivo) {
   if (!arquivo || !/^image\//.test(arquivo.type)) throw new ErroLeitura('Escolha uma foto da nota.');
   if (arquivo.size > MAX_FOTO) throw new ErroLeitura('Essa foto é grande demais. Tente outra.');
+  let bitmap = null;
   try {
-    return await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
-  } catch {
-    // Alguns navegadores não abrem HEIC ou formatos raros pelo createImageBitmap.
-    const url = URL.createObjectURL(arquivo);
-    try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      return img;
-    } catch {
-      throw new ErroLeitura('Não consegui abrir essa foto. Tente tirar outra.');
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    bitmap = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+  } catch { /* tenta pelo outro jeito abaixo */ }
+  if (bitmap) return conferirTamanho(bitmap);
+  // Alguns navegadores não abrem HEIC ou formatos raros pelo createImageBitmap.
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return conferirTamanho(img);
+  } catch (e) {
+    if (e instanceof ErroLeitura) throw e;
+    throw new ErroLeitura('Não consegui abrir essa foto. Tente tirar outra.');
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -247,8 +262,40 @@ async function obterWorker(aoProgredir) {
   return workerPromessa;
 }
 
+function agendarLiberacao() {
+  clearTimeout(timerLiberar);
+  timerLiberar = setTimeout(async () => {
+    const p = workerPromessa;
+    workerPromessa = null;
+    try { (await p)?.terminate(); } catch { /* já estava desligado */ }
+  }, LIBERAR_APOS);
+}
+
+function comTempoMaximo(promessa) {
+  let timer;
+  const limite = new Promise((_, falha) => {
+    timer = setTimeout(() => {
+      // Desliga o leitor travado; o próximo uso começa do zero.
+      const p = workerPromessa;
+      workerPromessa = null;
+      p?.then((w) => w.terminate()).catch(() => {});
+      falha(new ErroLeitura('A leitura demorou demais. Tente uma foto mais nítida, só da nota.'));
+    }, TEMPO_MAXIMO);
+  });
+  return Promise.race([promessa, limite]).finally(() => clearTimeout(timer));
+}
+
 // Lê a foto e devolve { texto, qr }. aoProgredir recebe de 0 a 1.
 export async function lerFotoDaNota(arquivo, aoProgredir) {
+  clearTimeout(timerLiberar);
+  try {
+    return await comTempoMaximo(lerFoto(arquivo, aoProgredir));
+  } finally {
+    agendarLiberacao();
+  }
+}
+
+async function lerFoto(arquivo, aoProgredir) {
   const img = await carregarImagem(arquivo);
   aoProgredir?.(0.02);
   const [qr, texto] = await Promise.all([
