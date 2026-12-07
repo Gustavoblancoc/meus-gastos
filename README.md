@@ -37,7 +37,7 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
 | --- | --- |
 | 📷 **Leitor de nota fiscal** | Tire uma foto da nota e o app preenche valor, forma de pagamento, data, local e categoria. Ele até escreve "Jantar" ou "Almoço" pelo horário (veja abaixo) |
 | 💰 **Resumo do mês** | Total gasto, número de lançamentos, média por dia e comparação com o mês anterior |
-| 💳 **Quatro formas de pagamento** | Crédito (roxo), débito (azul), Vale Refeição (laranja) e Vale Alimentação (verde), cada uma num cartão com a sua cor e uma barra mostrando a parte dela no mês. Toque num cartão para ver só os gastos dele: o cartão fica todo colorido enquanto o filtro está ligado |
+| 💳 **Quatro formas de pagamento** | Crédito (roxo), débito (azul), Vale Refeição (laranja) e Vale Alimentação (verde), cada uma num painel com a sua cor, o total do mês e uma barra mostrando a parte dela nos gastos |
 | 🧾 **Ciclo da fatura** | No crédito, você pode dizer em qual fatura o gasto vai cair. Ele passa a contar no mês da fatura, e não no da compra |
 | 🍽️ **Saldo dos vales** | Informe quanto cai por mês no VR e no VA. Os cartões mostram quanto ainda sobra, ou quanto passou |
 | 📊 **Por categoria** | Barras mostram onde o dinheiro está indo: mercado, transporte, contas e mais |
@@ -236,7 +236,7 @@ O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a 
 
 **1. Testes das regras (22 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado, CSV injection e a interpretação de notas fiscais (total, pagamento, data, loja, categoria, "jantar pelo horário", chave e QR Code da NFC-e), inclusive casos tirados de fotos reais, como número picotado pela sombra.
 
-**2. Testes de ponta a ponta (27 cenários, no computador e no celular, 54 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, filtra, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque), confere se cada campo foi preenchido certo, testa o aviso de nota repetida, tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
+**2. Testes de ponta a ponta (28 cenários, no computador e no celular, 56 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também **fotografa notas de exemplo** (um jantar no crédito com QR Code, um mercado no débito e um almoço numa foto com sombra, papel apagado e desfoque), confere se cada campo foi preenchido certo, testa o aviso de nota repetida, tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
 
 O selo verde no topo desta página mostra que **todos passaram**. Se uma mudança quebrar qualquer coisa, o selo fica vermelho antes de o problema chegar a quem usa o app.
 

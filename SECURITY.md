@@ -18,5 +18,5 @@ Obrigado por avisar! Por favor, **não abra uma issue pública**. Use a aba **Se
 | Foto tratada como desconhecida | Texto e QR Code lidos da foto nunca viram código. O link do QR nunca é aberto, e só a chave de uma NFC-e válida é aceita |
 | Leitura no aparelho | A foto da nota não sai do celular e não fica guardada |
 | CodeQL | Análise automática de segurança do GitHub a cada mudança e toda semana |
-| Testes automáticos | 22 testes das regras e 54 testes de ponta a ponta verificam o app e os ataques acima a cada mudança no código |
+| Testes automáticos | 22 testes das regras e 56 testes de ponta a ponta verificam o app e os ataques acima a cada mudança no código |
 | Dependabot | Avisa toda semana se as ferramentas de teste e automação têm versão nova |

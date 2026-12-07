@@ -78,21 +78,17 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 1.55rem; margin: 
 /* formas de pagamento */
 .methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 640px) { .methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Cada cartão tem a cor da sua forma de pagamento. Tocar filtra a lista; o cartão escolhido fica todo colorido. */
+/* Painéis informativos: cada forma de pagamento com a sua cor (não são botões). */
 .m {
   --tinta: color-mix(in srgb, var(--c) 72%, var(--ink));
-  position: relative; overflow: hidden; min-width: 0; text-align: left; cursor: pointer;
-  display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 13px;
-  background: color-mix(in srgb, var(--c) 9%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--c) 24%, transparent);
-  border-radius: var(--r); color: var(--ink);
-  transition: background-color .2s, transform .15s, box-shadow .2s, color .2s;
+  position: relative; overflow: hidden; min-width: 0;
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 14px 13px;
+  background: color-mix(in srgb, var(--c) 10%, var(--surface));
+  border-radius: var(--r);
 }
 .m::after { /* faixa de cor no topo */
   content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c);
 }
-.m:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 22%, transparent); }
-.m:active { transform: scale(.98); }
 .m .k { display: flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 700; color: var(--tinta); }
 .m .ico {
   width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center;
@@ -104,25 +100,8 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 1.55rem; margin: 
 .m .bar { background: color-mix(in srgb, var(--c) 16%, transparent); }
 .m .s { font-size: .74rem; color: var(--muted); line-height: 1.35; }
 .m .s b { font-weight: 700; color: var(--tinta); }
-.m[aria-pressed="true"] .s b { color: inherit; }
-.m .s.over { color: var(--danger); font-weight: 700; }
-
-/* Cartão escolhido (filtrando a lista): preenchido com a cor. */
-.m[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 35%, transparent); }
-.m[aria-pressed="true"]::after { background: rgba(255, 255, 255, .35); }
-.m[aria-pressed="true"] .k, .m[aria-pressed="true"] .v, .m[aria-pressed="true"] .s { color: #fff; }
-.m[aria-pressed="true"] .ico { background: #fff; color: var(--c); }
-.m[aria-pressed="true"] .bar { background: rgba(255, 255, 255, .3); }
-.m[aria-pressed="true"] .bar i { background: #fff; }
-.m[aria-pressed="true"] .s.over { color: #fff; text-decoration: underline; }
-@media (prefers-color-scheme: dark) {
-  .m .ico { color: #0c1210; }
-  .m[aria-pressed="true"], .m[aria-pressed="true"] .k, .m[aria-pressed="true"] .v, .m[aria-pressed="true"] .s, .m[aria-pressed="true"] .s.over { color: #0c1210; }
-  .m[aria-pressed="true"] .ico { background: #0c1210; }
-  .m[aria-pressed="true"] .bar i { background: #0c1210; }
-  .m[aria-pressed="true"] .bar { background: rgba(0, 0, 0, .2); }
-}
-.m:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
+.m .s.over, .m .s.over b { color: var(--danger); font-weight: 700; }
+@media (prefers-color-scheme: dark) { .m .ico { color: #0c1210; } }
 
 /* grade principal */
 .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

@@ -133,19 +133,21 @@ test('compara com o mês anterior', async ({ page }) => {
   await expect(page.locator('#cmp')).toHaveText('R$ 50,00 a mais que novembro');
 });
 
-test('filtra pelo cartão da forma de pagamento e busca por texto', async ({ page }) => {
+test('busca por texto na lista de lançamentos', async ({ page }) => {
   await lancar(page, { valor: '1000', desc: 'Mercado', forma: 'Débito', cat: 'Mercado' });
   await lancar(page, { valor: '2000', desc: 'Cinema', forma: 'Crédito', cat: 'Lazer' });
-  await cartao(page, 'Crédito').click();
-  await expect(cartao(page, 'Crédito')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.item')).toHaveCount(1);
-  await expect(page.locator('.item .t')).toHaveText('Cinema');
-  await page.locator('#limpafiltro').click();
   await expect(page.locator('.item')).toHaveCount(2);
   await page.locator('#busca').fill('merc');
   await expect(page.locator('.item')).toHaveCount(1);
   await page.locator('#busca').fill('xyz');
   await expect(page.locator('#lista')).toContainText('Nada encontrado');
+});
+
+test('painéis das formas de pagamento mostram valores e não são botões', async ({ page }) => {
+  await lancar(page, { valor: '2000', forma: 'Crédito' });
+  await expect(cartao(page, 'Crédito')).toContainText('R$ 20,00');
+  await expect(cartao(page, 'Crédito')).toContainText('100% do mês');
+  await expect(page.locator('#methods button')).toHaveCount(0);
 });
 
 test('saldo de VR mostra quanto sobra e quando passa', async ({ page }) => {
