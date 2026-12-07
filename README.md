@@ -275,6 +275,7 @@ meus-gastos/
 ├── test/                 # testes das regras
 ├── e2e/                  # testes de ponta a ponta no navegador (com notas de exemplo)
 ├── scripts/vendor.mjs    # copia as bibliotecas do leitor para vendor/
+├── scripts/versao.mjs    # etiqueta de versão nos arquivos: o celular baixa a versão nova sozinho
 └── docs/                 # imagens deste README
 ```
 

@@ -24,6 +24,10 @@ jobs:
         run: |
           npm run vendor
           git diff --exit-code vendor || (echo "::error::A pasta vendor/ está desatualizada. Rode 'npm run vendor' e envie a mudança." && exit 1)
+      - name: Etiqueta de versão atualizada
+        run: |
+          npm run versao
+          git diff --exit-code index.html js || (echo "::error::Rode 'npm run versao' e envie a mudança, para os celulares baixarem a versão nova." && exit 1)
       - name: Testes das regras
         run: npm test
       - name: Instala o navegador
