@@ -167,9 +167,11 @@ function nomeDaLoja(l) {
 export function extrairLoja(texto) {
   const linhas = linhasDe(texto);
   // Razão social com "LTDA", "ME", "EIRELI"... no topo é o sinal mais forte de que é o nome da loja.
+  // O nome termina no "LTDA": o que vier depois na mesma linha é sujeira da foto.
   for (const l of linhas.slice(0, 8)) {
-    if (/\b(LTDA|EIRELI|ME|EPP|S\/?A)\b/.test(normalizar(l))) {
-      const nome = nomeDaLoja(l);
+    const m = normalizar(l).match(/\b(LTDA|EIRELI|EPP|ME|S\/?A)\b\.?/);
+    if (m) {
+      const nome = nomeDaLoja(l.slice(0, m.index + m[0].length));
       if (nome) return nome;
     }
   }

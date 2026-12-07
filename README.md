@@ -323,7 +323,7 @@ Depois abra **http://localhost:8000**.
 
 Funciona nos navegadores atuais. No iPhone, precisa do iOS 16.4 ou mais recente.
 
-Para rodar os testes, com Node.js 20 ou mais recente:
+Para rodar os testes, com Node.js 22 ou mais recente:
 
 ```bash
 npm install

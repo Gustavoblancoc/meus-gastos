@@ -12,7 +12,7 @@
     "versao": "node scripts/versao.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "author": "Gustavo Blanco (https://github.com/Gustavoblancoc)",
   "license": "MIT",

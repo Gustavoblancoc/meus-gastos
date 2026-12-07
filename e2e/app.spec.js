@@ -2,6 +2,25 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { deflateSync, crc32 } from 'node:zlib';
+
+// Monta um PNG cinza enorme em resolução mas minúsculo em tamanho (uma "foto-bomba").
+function fotoBomba(largura, altura) {
+  const bloco = (tipo, dados) => {
+    const b = Buffer.alloc(12 + dados.length);
+    b.writeUInt32BE(dados.length, 0);
+    b.write(tipo, 4, 'ascii');
+    dados.copy(b, 8);
+    b.writeUInt32BE(crc32(Buffer.concat([Buffer.from(tipo, 'ascii'), dados])), 8 + dados.length);
+    return b;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(largura, 0); ihdr.writeUInt32BE(altura, 4);
+  ihdr[8] = 1; ihdr[9] = 0; // 1 bit por pixel, tons de cinza
+  const linha = Math.ceil(largura / 8) + 1;
+  const imagem = deflateSync(Buffer.alloc(linha * altura), { level: 9 });
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloco('IHDR', ihdr), bloco('IDAT', imagem), bloco('IEND', Buffer.alloc(0))]);
+}
 
 const exemplo = (nome) => fileURLToPath(new URL(`./exemplos/${nome}`, import.meta.url));
 
@@ -366,13 +385,9 @@ test.describe('ataques simulados', () => {
 
   test('foto com resolução absurda é recusada antes de travar o celular', async ({ page }) => {
     // PNG de 10.000 × 10.000 (100 megapixels), pequeno no disco: o truque de quem quer travar o app.
-    const png = await page.evaluate(async () => {
-      const c = new OffscreenCanvas(10000, 10000);
-      c.getContext('2d').fillRect(0, 0, 1, 1);
-      const b = await c.convertToBlob({ type: 'image/png' });
-      return Array.from(new Uint8Array(await b.arrayBuffer()));
-    });
-    await page.locator('#foto').setInputFiles({ name: 'bomba.png', mimeType: 'image/png', buffer: Buffer.from(png) });
+    const png = fotoBomba(10_000, 10_000);
+    expect(png.length).toBeLessThan(1_000_000);
+    await page.locator('#foto').setInputFiles({ name: 'bomba.png', mimeType: 'image/png', buffer: png });
     await expect(page.locator('#leitura-itens')).toContainText('resolução grande demais', { timeout: 30_000 });
   });
 
