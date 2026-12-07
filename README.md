@@ -15,6 +15,7 @@
   <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml/badge.svg" alt="Análise de segurança"></a>
   <img src="https://img.shields.io/badge/conex%C3%B5es%20externas-0-0d6a4d?style=flat-square" alt="Nenhuma conexão externa">
   <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-0d6a4d?style=flat-square" alt="Licença MIT">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/vers%C3%A3o-1.3.0-0d6a4d?style=flat-square" alt="Versão 1.3.0"></a>
 </p>
 
 <p align="center">
@@ -22,6 +23,19 @@
 </p>
 
 <p align="center"><sub>Os valores dos prints são de exemplo.</sub></p>
+
+<details>
+<summary><b>🇺🇸 English summary</b></summary>
+<br>
+
+**Meus Gastos** ("My Expenses") is a privacy-first personal expense tracker built with vanilla JavaScript, no framework and no backend. It tracks spending by month, payment method (credit card, debit, meal and food vouchers) and category, and it understands credit card billing cycles.
+
+- **On-device receipt scanner:** OCR with Tesseract.js (WebAssembly) and parsing of Brazilian NFC-e QR codes, with access-key check-digit validation. Photos never leave the device.
+- **Privacy by design:** data lives only in the browser (`localStorage`), and a strict Content Security Policy (`connect-src 'self'`) blocks every external request.
+- **Hardened:** XSS escaping, CSV-injection protection, ReDoS-safe parsing with input limits, anti-clickjacking, validated backup restore and SHA-pinned GitHub Actions. See [SECURITY.md](SECURITY.md).
+- **Tested:** 23 unit tests (`node:test`) and 105 end-to-end tests (Playwright) on desktop Chrome, Android and iOS Safari, plus CodeQL, on every push.
+
+</details>
 
 ---
 
@@ -343,6 +357,10 @@ npm run test:tudo
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-gustavo--blancoc-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/gustavo-blancoc)
 [![GitHub](https://img.shields.io/badge/GitHub-Gustavoblancoc-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Gustavoblancoc)
+
+## 🗒️ Histórico de versões
+
+O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
 
 ## 📄 Licença
 
