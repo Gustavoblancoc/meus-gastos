@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Controle de gastos pessoais por mês e forma de pagamento.">
+  <meta name="theme-color" content="#0e3a2c">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Meus Gastos</title>
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Meus Gastos</h1>
+    <div class="monthnav">
+      <button class="today" id="hoje" type="button" hidden>Mês atual</button>
+      <div class="month" role="group" aria-label="Escolher mês">
+        <button id="prev" type="button" aria-label="Mês anterior">‹</button>
+        <span id="mlabel" aria-live="polite"></span>
+        <button id="next" type="button" aria-label="Próximo mês">›</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Resumo do mês">
+    <div class="hero-main">
+      <span class="label">Total gasto no mês</span>
+      <div class="total num" id="total">R$ 0,00</div>
+      <div class="cmp num" id="cmp">Nenhum lançamento ainda</div>
+      <div class="obs" id="obs" hidden><b>Obs.</b><span id="obstxt"></span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="label">Lançamentos</span><strong class="num" id="qtd">0</strong></div>
+      <div class="stat"><span class="label">Média por dia</span><strong class="num" id="media">R$ 0,00</strong></div>
+    </div>
+  </section>
+
+  <section class="methods" id="methods" aria-label="Gastos por forma de pagamento"></section>
+
+  <div class="main">
+    <div class="col left">
+      <section class="panel" id="formpanel">
+        <h2 id="formtitle">Novo gasto</h2>
+        <form id="form" novalidate>
+          <div class="field">
+            <label for="valor">Valor</label>
+            <input id="valor" class="money big num" inputmode="numeric" autocomplete="off" value="R$ 0,00" aria-describedby="msg">
+          </div>
+          <div class="field">
+            <label for="desc">Descrição</label>
+            <input id="desc" placeholder="Ex.: Almoço no restaurante" maxlength="80" autocomplete="off">
+          </div>
+          <fieldset class="field">
+            <legend>Forma de pagamento</legend>
+            <div class="chips" id="formas"></div>
+          </fieldset>
+          <div class="row">
+            <div class="field">
+              <label for="cat">Categoria</label>
+              <select id="cat"></select>
+            </div>
+            <div class="field">
+              <label for="data">Data</label>
+              <input id="data" type="date" min="2000-01-01" max="2100-12-31">
+            </div>
+          </div>
+          <div class="field" id="faturabox">
+            <label for="fatura">Mês da fatura <span class="opt">(opcional, só crédito)</span></label>
+            <input id="fatura" type="month" min="2000-01" max="2100-12">
+          </div>
+          <div class="quick" id="quick" aria-label="Atalhos de data">
+            <button type="button" data-dia="0">Hoje</button>
+            <button type="button" data-dia="-1">Ontem</button>
+          </div>
+          <p class="msg" id="msg" role="alert"></p>
+          <div class="actions">
+            <button class="btn" id="salvar" type="submit">Adicionar gasto</button>
+            <button class="btn ghost" id="cancelar" type="button" hidden>Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <details>
+          <summary>Observação do mês</summary>
+          <form id="formnota" class="sub" novalidate>
+            <p class="note" id="notalabel">Aparece no resumo do mês.</p>
+            <textarea id="nota" maxlength="200" placeholder="Ex.: Fatura abre 15/11 e fecha 15/12"></textarea>
+            <button class="btn ghost" type="submit">Salvar observação</button>
+          </form>
+        </details>
+      </section>
+
+      <section class="panel">
+        <details>
+          <summary>Saldo mensal de VR e VA</summary>
+          <form id="formlim" class="sub" novalidate>
+            <p class="note">Quanto cai por mês em cada vale. Os cartões lá em cima passam a mostrar quanto ainda sobra.</p>
+            <div class="row">
+              <div class="field"><label for="limvr">Vale Refeição</label><input id="limvr" class="money num" inputmode="numeric" autocomplete="off" value="R$ 0,00"></div>
+              <div class="field"><label for="limva">Vale Alimentação</label><input id="limva" class="money num" inputmode="numeric" autocomplete="off" value="R$ 0,00"></div>
+            </div>
+            <button class="btn ghost" type="submit">Salvar saldos</button>
+          </form>
+        </details>
+      </section>
+
+      <section class="panel">
+        <details>
+          <summary>Backup dos dados</summary>
+          <div class="sub">
+            <p class="note">Seus dados ficam só neste navegador. Baixe um backup de vez em quando para não perder nada se limpar o navegador ou trocar de celular.</p>
+            <div class="actions">
+              <button class="btn ghost" id="backup" type="button">Baixar backup</button>
+              <label class="btn ghost file">Restaurar<input id="restaurar" type="file" accept="application/json,.json"></label>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <div class="col right">
+      <section class="panel">
+        <div class="phead"><h2>Por categoria</h2><span class="note" id="catnote"></span></div>
+        <div class="cats" id="cats"></div>
+      </section>
+
+      <section class="panel">
+        <div class="phead"><h2>Lançamentos</h2><button class="btn ghost small" id="exportar" type="button">Exportar CSV</button></div>
+        <div class="tools">
+          <div class="search"><input id="busca" type="search" placeholder="Buscar descrição ou categoria" aria-label="Buscar lançamentos" autocomplete="off"></div>
+          <span id="filtro"></span>
+        </div>
+        <div id="lista"></div>
+      </section>
+
+      <p class="foot note">🔒 Seus dados ficam salvos só neste navegador. Nada é enviado para servidor nenhum.</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toasttxt"></span><button id="toastbtn" type="button" hidden></button></div>
+</body>
+</html>

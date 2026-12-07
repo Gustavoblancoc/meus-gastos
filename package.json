@@ -1,0 +1,15 @@
+{
+  "name": "meus-gastos",
+  "version": "1.0.0",
+  "description": "Controle de gastos pessoais por mês e forma de pagamento. Site estático, dados salvos só no navegador.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Gustavo Blanco (https://github.com/Gustavoblancoc)",
+  "license": "MIT"
+}
