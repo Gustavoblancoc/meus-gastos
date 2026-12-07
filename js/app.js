@@ -305,5 +305,28 @@ window.addEventListener('storage', (e) => {
   render();
 });
 
+/* ---------- dica para instalar no celular ---------- */
+// Aparece só no celular, só no navegador (não no app já instalado) e some de vez ao tocar em "Entendi".
+function dicaInstalar() {
+  const CHAVE_DICA = 'meus-gastos-dica-instalar';
+  const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const iphone = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  let fechada = false;
+  try { fechada = localStorage.getItem(CHAVE_DICA) === '1'; } catch { /* navegador sem armazenamento */ }
+  if (instalado || fechada || (!iphone && !android)) return;
+
+  $('instalar-passos').innerHTML = iphone
+    ? 'No <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e depois em <b>Adicionar à Tela de Início</b>.'
+    : 'No <b>Chrome</b>, toque nos <b>três pontinhos ⋮</b> e depois em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.';
+  $('instalar').hidden = false;
+  $('instalar-fechar').addEventListener('click', () => {
+    $('instalar').hidden = true;
+    try { localStorage.setItem(CHAVE_DICA, '1'); } catch { /* ignora */ }
+  });
+}
+
+dicaInstalar();
 ['valor', 'limvr', 'limva'].forEach((id) => mask($(id)));
 limpar();

@@ -43,6 +43,7 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
 | 📝 **Observação do mês** | Uma anotação que aparece no resumo, por exemplo as datas da fatura |
 | 📥 **Exportar para Excel** | Baixe os gastos do mês em CSV, que já abre certinho no Excel em português |
 | 💾 **Backup** | Baixe um arquivo com todos os seus dados e restaure quando quiser, inclusive em outro aparelho |
+| 📱 **Funciona como aplicativo** | Pode ser instalado na tela inicial do celular, com ícone e tela cheia (veja abaixo) |
 | 🌙 **Modo escuro** | Acompanha automaticamente o tema do celular ou do computador |
 
 <table>
@@ -55,6 +56,19 @@ O **Meus Gastos** resolve isso. Você lança cada gasto em poucos segundos, e o 
     <td align="center"><sub>No celular</sub></td>
   </tr>
 </table>
+
+## 📱 Instale no celular
+
+O Meus Gastos pode ficar na tela inicial do celular, com ícone próprio e abrindo em tela cheia, como um aplicativo. Não precisa baixar nada de loja.
+
+| Celular | Como instalar |
+| --- | --- |
+| 🍎 **iPhone** | Abra o app no **Safari**, toque em **Compartilhar** (o quadrado com a seta para cima) e depois em **Adicionar à Tela de Início** |
+| 🤖 **Android** | Abra o app no **Chrome**, toque nos **três pontinhos ⋮** e depois em **Adicionar à tela inicial** ou **Instalar app** |
+
+Quando você abre o app pelo navegador do celular, ele mesmo mostra essa dica. Ao tocar em **Entendi**, ela some de vez.
+
+> Os gastos ficam salvos no navegador em que você lançou. No iPhone, a versão instalada na tela inicial tem um espaço separado do Safari: escolha um dos dois para usar no dia a dia, ou passe os dados com o **backup**.
 
 ## 🔒 Onde ficam os seus dados
 
@@ -145,6 +159,7 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 ```
 meus-gastos/
 ├── index.html            # a página do app
+├── manifest.webmanifest  # nome, cores e ícones do app instalado
 ├── css/estilo.css        # visual (claro e escuro)
 ├── js/
 │   ├── nucleo.js         # regras: dinheiro, datas, validação, CSV (testado)

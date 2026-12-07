@@ -43,6 +43,14 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 1.55rem; margin: 
 .month span { min-width: 132px; text-align: center; font-weight: 600; }
 .today { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 12px; font-size: .82rem; font-weight: 600; cursor: pointer; color: var(--accent); }
 
+/* dica para instalar no celular */
+.instalar { display: flex; align-items: flex-start; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r); padding: 14px 16px; }
+.instalar-icone { font-size: 1.5rem; line-height: 1; }
+.instalar-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.instalar-texto p { margin: 0; font-size: .9rem; }
+.instalar-fechar { flex: none; border: 1px solid var(--line); background: var(--raised); border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; color: var(--accent); cursor: pointer; }
+.instalar b { white-space: nowrap; }
+
 /* cartão-resumo */
 .hero { background: var(--hero); color: var(--hero-ink); border-radius: 20px; padding: 20px 20px 18px; display: grid; grid-template-columns: 1fr auto; gap: 16px 24px; align-items: end; position: relative; overflow: hidden; }
 .hero::after { content: ""; position: absolute; right: -60px; top: -80px; width: 240px; height: 240px; border-radius: 50%; border: 28px solid var(--hero-line); pointer-events: none; }
