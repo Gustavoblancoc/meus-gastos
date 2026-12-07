@@ -53,7 +53,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Instalação na tela inicial do celular (ícones e manifest)
 - Segurança: fontes locais, CSP fechada, anti-clickjacking, CodeQL e SECURITY.md
 
-[1.3.0]: https://github.com/Gustavoblancoc/meus-gastos/compare/d989e72...0e4c950
-[1.2.0]: https://github.com/Gustavoblancoc/meus-gastos/compare/51f07a8...d989e72
-[1.1.0]: https://github.com/Gustavoblancoc/meus-gastos/compare/9fdbfd1...51f07a8
-[1.0.0]: https://github.com/Gustavoblancoc/meus-gastos/tree/9fdbfd1
+[1.3.0]: https://github.com/Gustavoblancoc/meus-gastos/compare/f768adc...9f39578
+[1.2.0]: https://github.com/Gustavoblancoc/meus-gastos/compare/935c950...f768adc
+[1.1.0]: https://github.com/Gustavoblancoc/meus-gastos/compare/a0e9bec...935c950
+[1.0.0]: https://github.com/Gustavoblancoc/meus-gastos/tree/a0e9bec
