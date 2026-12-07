@@ -86,6 +86,7 @@ $('form').addEventListener('submit', (e) => {
   if (!dataOk(data)) { $('msg').textContent = 'Escolha uma data válida.'; $('data').focus(); return; }
   const fat = $('fatura').value.trim();
   if (formaSel() === 'credito' && fat && !mesOk(fat)) { $('msg').textContent = 'Mês da fatura inválido. Use o formato AAAA-MM.'; $('fatura').focus(); return; }
+  if (formaSel() === 'credito' && fat && fat < data.slice(0, 7)) { $('msg').textContent = 'A fatura não pode ser de um mês antes da compra.'; $('fatura').focus(); return; }
 
   const anterior = editId ? gastos.find((x) => x.id === editId) : null;
   const g = {
@@ -238,7 +239,13 @@ $('lista').addEventListener('click', (e) => {
     if (editId === g.id) limpar(); else render();
     toast('Gasto apagado.', {
       acao: 'Desfazer',
-      fn: () => { gastos = gastos.filter((x) => x.id !== g.id).concat(g); persistir(); render(); toast('Gasto restaurado.'); },
+      fn: () => {
+        const antesDesfazer = gastos;
+        gastos = gastos.filter((x) => x.id !== g.id).concat(g);
+        if (!persistir()) { gastos = antesDesfazer; return; }
+        render();
+        toast('Gasto restaurado.');
+      },
     });
   }
 });

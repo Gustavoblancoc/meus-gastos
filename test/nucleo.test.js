@@ -53,6 +53,8 @@ test('recusa lançamentos malformados ou adulterados', () => {
   assert.equal(limpaGasto({ ...valido, cat: 'Inventada' }).cat, 'Outros');
   assert.equal(limpaGasto({ ...valido, desc: 'x'.repeat(500) }).desc.length, 80);
   assert.equal(limpaGasto({ ...valido, fatura: '2026-12' }).fatura, undefined, 'fatura só vale no crédito');
+  assert.equal(limpaGasto({ ...valido, forma: 'credito', fatura: '2027-01' }).fatura, '2027-01');
+  assert.equal(limpaGasto({ ...valido, forma: 'credito', fatura: '2026-11' }).fatura, undefined, 'fatura antes da compra não existe');
 });
 
 test('backup: ignora lixo, duplicados e campos estranhos', () => {

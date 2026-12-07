@@ -80,7 +80,7 @@ export function limpaGasto(v) {
     cat: CATS.includes(v.cat) ? v.cat : 'Outros',
     criado: Number(v.criado) || 0,
   };
-  if (g.forma === 'credito' && mesOk(v.fatura)) g.fatura = v.fatura;
+  if (g.forma === 'credito' && mesOk(v.fatura) && v.fatura >= g.data.slice(0, 7)) g.fatura = v.fatura;
   return g;
 }
 

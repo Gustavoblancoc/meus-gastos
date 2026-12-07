@@ -5,11 +5,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:tudo": "npm test && playwright test"
   },
   "engines": {
     "node": ">=20"
   },
   "author": "Gustavo Blanco (https://github.com/Gustavoblancoc)",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
 }

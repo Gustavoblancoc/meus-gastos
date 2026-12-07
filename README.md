@@ -13,7 +13,7 @@
   <a href="https://gustavoblancoc.github.io/meus-gastos/"><img src="https://img.shields.io/badge/abrir%20o%20app-0e3a2c?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Abrir o app"></a>
   <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/testes.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/testes.yml/badge.svg" alt="Testes"></a>
   <a href="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml"><img src="https://github.com/Gustavoblancoc/meus-gastos/actions/workflows/codeql.yml/badge.svg" alt="Análise de segurança"></a>
-  <img src="https://img.shields.io/badge/depend%C3%AAncias-0-0d6a4d?style=flat-square" alt="Zero dependências">
+  <img src="https://img.shields.io/badge/bibliotecas%20no%20app-0-0d6a4d?style=flat-square" alt="Nenhuma biblioteca de terceiros no app">
   <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-0d6a4d?style=flat-square" alt="Licença MIT">
 </p>
 
@@ -140,7 +140,7 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 <summary><b>Zero dependências de terceiros</b></summary>
 <br>
 
-**O cuidado:** o app não usa nenhuma biblioteca externa. Todo o código foi escrito para ele.
+**O cuidado:** o app que vai para o navegador não usa nenhuma biblioteca externa. Todo o código foi escrito para ele. A única ferramenta de fora (Playwright) é usada só para rodar os testes e nunca chega a quem usa o app.
 
 **Por que importa:** muitas falhas de segurança chegam por bibliotecas desatualizadas. Sem dependências, não há falha de terceiros para herdar. O teste da página confirma: ao abrir o app, **nenhuma requisição sai para fora do próprio site**.
 
@@ -168,11 +168,13 @@ Mesmo sem servidor, um app pode ser atacado. Antes de publicar, o código passou
 <summary><b>Testes automáticos</b></summary>
 <br>
 
-**O que são:** 8 testes que verificam as regras do app: formatação do dinheiro, validação de datas, proteção contra XSS, backup adulterado e CSV injection.
+O projeto tem dois tipos de teste, que rodam sozinhos pelo **GitHub Actions** a cada mudança no código e, de novo, toda segunda-feira.
 
-**Quando rodam:** sozinhos, pelo **GitHub Actions**, a cada mudança no código. O selo verde no topo desta página mostra que todos passaram.
+**1. Testes das regras (8 testes).** Conferem as contas e as validações sem abrir a tela: formatação do dinheiro, datas impossíveis, fatura antes da compra, proteção contra XSS, backup adulterado e CSV injection.
 
-Além dos testes automáticos, o app também foi testado num navegador de verdade, simulando um ataque XSS, a abertura dentro de outro site e a busca por qualquer conexão externa. Todos foram bloqueados.
+**2. Testes de ponta a ponta (22 cenários, no computador e no celular, 44 no total).** Um navegador de verdade abre o app e usa como uma pessoa usaria: lança gastos, edita, apaga e desfaz, filtra, busca, troca de mês, define o saldo dos vales, escreve a observação, exporta o CSV, faz backup e restaura em "outro aparelho". Também tenta atacar o app com texto malicioso e confere que não aparece nenhum erro nem nenhuma conexão externa.
+
+O selo verde no topo desta página mostra que **todos passaram**. Se uma mudança quebrar qualquer coisa, o selo fica vermelho antes de o problema chegar a quem usa o app.
 
 </details>
 
@@ -184,7 +186,8 @@ Além dos testes automáticos, o app também foi testado num navegador de verdad
 | **CSS** | Visual, layout responsivo (celular e computador) e modo escuro |
 | **JavaScript** (módulos ES) | Toda a lógica, sem biblioteca nenhuma |
 | **localStorage** | Guardar os dados no próprio navegador |
-| **Node.js** (`node:test`) | Rodar os testes automáticos |
+| **Node.js** (`node:test`) | Testar as regras do app |
+| **Playwright** | Testar o app num navegador de verdade, no computador e no celular |
 | **GitHub Actions** | Rodar os testes e a análise de segurança a cada mudança |
 | **CodeQL** e **Dependabot** | Procurar falhas de segurança e manter as ferramentas atualizadas, automaticamente |
 | **GitHub Pages** | Hospedar o app de graça |
@@ -201,7 +204,8 @@ meus-gastos/
 │   ├── nucleo.js         # regras: dinheiro, datas, validação, CSV (testado)
 │   ├── armazenamento.js  # salvar e carregar do navegador
 │   └── app.js            # tela: formulário, resumo, lista
-├── test/                 # testes automáticos
+├── test/                 # testes das regras
+├── e2e/                  # testes de ponta a ponta no navegador
 └── docs/                 # imagens deste README
 ```
 
@@ -217,7 +221,15 @@ cd meus-gastos
 python3 -m http.server 8000
 ```
 
-Depois abra **http://localhost:8000**. Para rodar os testes, com Node.js 20 ou mais recente: `npm test`.
+Depois abra **http://localhost:8000**.
+
+Para rodar os testes, com Node.js 20 ou mais recente:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:tudo
+```
 
 ## 👤 Autor
 

@@ -1,0 +1,252 @@
+// Testes de ponta a ponta: cada teste abre o app limpo e faz o que uma pessoa faria.
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+// Data fixa (6 de dezembro de 2026) para os resultados não mudarem conforme o dia em que o teste roda.
+const AGORA = new Date('2026-12-06T10:00:00-03:00');
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(AGORA);
+  await page.goto('/');
+  await expect(page.locator('#mlabel')).toHaveText('Dezembro de 2026');
+});
+
+// O campo de valor funciona como caixa eletrônico: ao receber o foco, o cursor vai para o fim.
+// Espera esse ajuste terminar antes de apagar, como uma pessoa faria.
+async function limparValor(page, seletor = '#valor') {
+  const campo = page.locator(seletor);
+  await campo.click();
+  await page.waitForTimeout(50);
+  await campo.fill('');
+  await expect(campo).toHaveValue('R$ 0,00');
+  return campo;
+}
+
+async function lancar(page, { valor, desc = '', forma = 'Débito', cat, data, fatura }) {
+  const campo = await limparValor(page);
+  await campo.pressSequentially(valor);
+  if (desc) await page.locator('#desc').fill(desc);
+  await page.locator('#formas label', { hasText: forma }).click();
+  if (cat) await page.locator('#cat').selectOption(cat);
+  if (data) await page.locator('#data').fill(data);
+  if (fatura) await page.locator('#fatura').fill(fatura);
+  await page.locator('#salvar').click();
+}
+
+const cartao = (page, nome) => page.locator('.m', { hasText: nome });
+
+test('começa vazio e explica o que fazer', async ({ page }) => {
+  await expect(page.locator('#total')).toHaveText('R$ 0,00');
+  await expect(page.locator('#lista')).toContainText('Nenhum gasto em Dezembro de 2026');
+  await expect(page.locator('#cats')).toContainText('As categorias aparecem aqui');
+});
+
+test('adiciona um gasto e atualiza tudo na tela', async ({ page }) => {
+  await lancar(page, { valor: '4590', desc: 'Almoço', forma: 'Débito', cat: 'Alimentação' });
+  await expect(page.locator('#toasttxt')).toHaveText('R$ 45,90 em Débito adicionado.');
+  await expect(page.locator('#total')).toHaveText('R$ 45,90');
+  await expect(page.locator('#qtd')).toHaveText('1');
+  await expect(page.locator('#media')).toHaveText('R$ 7,65'); // 45,90 / 6 dias
+  await expect(cartao(page, 'Débito')).toContainText('R$ 45,90');
+  await expect(page.locator('#cats')).toContainText('Alimentação');
+  await expect(page.locator('.item .t')).toHaveText('Almoço');
+  await expect(page.locator('#valor')).toHaveValue('R$ 0,00'); // formulário limpo
+});
+
+test('os dados continuam lá depois de fechar e abrir', async ({ page }) => {
+  await lancar(page, { valor: '1000', desc: 'Café' });
+  await page.reload();
+  await expect(page.locator('#total')).toHaveText('R$ 10,00');
+  await expect(page.locator('.item .t')).toHaveText('Café');
+});
+
+test('recusa valor zero e não salva nada', async ({ page }) => {
+  await page.locator('#salvar').click();
+  await expect(page.locator('#msg')).toHaveText('Digite um valor maior que R$ 0,00.');
+  await expect(page.locator('#qtd')).toHaveText('0');
+});
+
+test('edita um gasto', async ({ page }) => {
+  await lancar(page, { valor: '1000', desc: 'Uber' });
+  await page.getByRole('button', { name: 'Editar Uber' }).click();
+  await expect(page.locator('#formtitle')).toHaveText('Editar gasto');
+  await expect(page.locator('#valor')).toHaveValue('R$ 10,00');
+  await page.waitForTimeout(350); // o app foca o campo sozinho ao abrir a edição
+  await (await limparValor(page)).pressSequentially('2500');
+  await page.locator('#salvar').click();
+  await expect(page.locator('#toasttxt')).toHaveText('Gasto atualizado.');
+  await expect(page.locator('#total')).toHaveText('R$ 25,00');
+  await expect(page.locator('.item')).toHaveCount(1);
+});
+
+test('cancelar a edição não muda nada', async ({ page }) => {
+  await lancar(page, { valor: '1000', desc: 'Uber' });
+  await page.getByRole('button', { name: 'Editar Uber' }).click();
+  await page.waitForTimeout(350);
+  await (await limparValor(page)).pressSequentially('99999');
+  await page.locator('#cancelar').click();
+  await expect(page.locator('#total')).toHaveText('R$ 10,00');
+  await expect(page.locator('#formtitle')).toHaveText('Novo gasto');
+});
+
+test('apaga e desfaz', async ({ page }) => {
+  await lancar(page, { valor: '1000', desc: 'Pão' });
+  await page.getByRole('button', { name: 'Apagar Pão' }).click();
+  await expect(page.locator('#total')).toHaveText('R$ 0,00');
+  await page.locator('#toastbtn').click();
+  await expect(page.locator('#total')).toHaveText('R$ 10,00');
+  await page.reload();
+  await expect(page.locator('#total')).toHaveText('R$ 10,00');
+});
+
+test('compra no crédito conta no mês da fatura', async ({ page }) => {
+  await lancar(page, { valor: '30000', desc: 'Tênis', forma: 'Crédito', fatura: '2027-01' });
+  // O app pula para o mês da fatura para mostrar onde o gasto foi parar.
+  await expect(page.locator('#mlabel')).toHaveText('Janeiro de 2027');
+  await expect(page.locator('#total')).toHaveText('R$ 300,00');
+  await expect(page.locator('.tag')).toHaveText('fatura de janeiro');
+  await page.locator('#hoje').click();
+  await expect(page.locator('#mlabel')).toHaveText('Dezembro de 2026');
+  await expect(page.locator('#total')).toHaveText('R$ 0,00');
+});
+
+test('recusa fatura de um mês antes da compra', async ({ page }) => {
+  await lancar(page, { valor: '1000', forma: 'Crédito', fatura: '2026-11' });
+  await expect(page.locator('#msg')).toHaveText('A fatura não pode ser de um mês antes da compra.');
+  await expect(page.locator('#qtd')).toHaveText('0');
+});
+
+test('mês da fatura só aparece no crédito', async ({ page }) => {
+  await page.locator('#formas label', { hasText: 'Crédito' }).click();
+  await expect(page.locator('#faturabox')).toBeVisible();
+  await page.locator('#formas label', { hasText: 'Débito' }).click();
+  await expect(page.locator('#faturabox')).toBeHidden();
+});
+
+test('compara com o mês anterior', async ({ page }) => {
+  await lancar(page, { valor: '10000', data: '2026-11-10' });
+  await page.locator('#hoje').click();
+  await lancar(page, { valor: '15000', data: '2026-12-02' });
+  await expect(page.locator('#cmp')).toHaveText('R$ 50,00 a mais que novembro');
+});
+
+test('filtra pelo cartão da forma de pagamento e busca por texto', async ({ page }) => {
+  await lancar(page, { valor: '1000', desc: 'Mercado', forma: 'Débito', cat: 'Mercado' });
+  await lancar(page, { valor: '2000', desc: 'Cinema', forma: 'Crédito', cat: 'Lazer' });
+  await cartao(page, 'Crédito').click();
+  await expect(page.locator('.item')).toHaveCount(1);
+  await expect(page.locator('.item .t')).toHaveText('Cinema');
+  await page.locator('#limpafiltro').click();
+  await expect(page.locator('.item')).toHaveCount(2);
+  await page.locator('#busca').fill('merc');
+  await expect(page.locator('.item')).toHaveCount(1);
+  await page.locator('#busca').fill('xyz');
+  await expect(page.locator('#lista')).toContainText('Nada encontrado');
+});
+
+test('saldo de VR mostra quanto sobra e quando passa', async ({ page }) => {
+  await page.locator('summary', { hasText: 'Saldo mensal de VR e VA' }).click();
+  await (await limparValor(page, '#limvr')).pressSequentially('10000');
+  await page.locator('#formlim button').click();
+  await lancar(page, { valor: '3000', forma: 'Vale Refeição' });
+  await expect(cartao(page, 'VR')).toContainText('Sobra R$ 70,00 de R$ 100,00');
+  await lancar(page, { valor: '9000', forma: 'Vale Refeição' });
+  await expect(cartao(page, 'VR')).toContainText('Passou R$ 20,00 do saldo');
+});
+
+test('observação do mês aparece no resumo', async ({ page }) => {
+  await page.locator('summary', { hasText: 'Observação do mês' }).click();
+  await page.locator('#nota').fill('Fatura fecha dia 15');
+  await page.locator('#formnota button').click();
+  await expect(page.locator('#obstxt')).toHaveText('Fatura fecha dia 15');
+  await page.locator('#next').click();
+  await expect(page.locator('#obs')).toBeHidden();
+});
+
+test('colar um valor formatado funciona', async ({ page }) => {
+  await page.locator('#valor').evaluate((el) => {
+    const dt = new DataTransfer();
+    dt.setData('text', 'R$ 1.234,56');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(page.locator('#valor')).toHaveValue('R$ 1.234,56');
+});
+
+test('texto malicioso na descrição não vira código (XSS)', async ({ page }) => {
+  await lancar(page, { valor: '100', desc: '<img src=x onerror="window.__hack=1">' });
+  await expect(page.locator('.item .t')).toHaveText('<img src=x onerror="window.__hack=1">');
+  expect(await page.evaluate(() => window.__hack)).toBeUndefined();
+});
+
+test('exporta CSV que abre certo no Excel', async ({ page }) => {
+  await lancar(page, { valor: '4590', desc: '=SOMA(1;1)', cat: 'Alimentação' });
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), page.locator('#exportar').click()]);
+  expect(arquivo.suggestedFilename()).toBe('gastos-2026-12.csv');
+  const csv = await readFile(await arquivo.path(), 'utf8');
+  expect(csv).toContain('06/12/2026;"\'=SOMA(1;1)";Alimentação;Débito;;45,90');
+});
+
+test('backup: baixa, restaura em outro aparelho e recusa arquivo estranho', async ({ page, browser }) => {
+  await lancar(page, { valor: '1234', desc: 'Backup teste' });
+  await page.locator('summary', { hasText: 'Backup dos dados' }).click();
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), page.locator('#backup').click()]);
+  const caminho = await arquivo.path();
+
+  // "Outro aparelho": navegador novo, sem nada salvo.
+  const outro = await browser.newContext();
+  const p2 = await outro.newPage();
+  await p2.clock.setFixedTime(AGORA);
+  await p2.goto('/');
+  await p2.locator('summary', { hasText: 'Backup dos dados' }).click();
+  await p2.locator('#restaurar').setInputFiles({ name: 'estranho.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"outro"}') });
+  await expect(p2.locator('#toasttxt')).toHaveText('Esse arquivo não é um backup do Meus Gastos.');
+  await p2.locator('#restaurar').setInputFiles(caminho);
+  await expect(p2.locator('#toasttxt')).toHaveText('1 gastos restaurados.');
+  await expect(p2.locator('#total')).toHaveText('R$ 12,34');
+  await outro.close();
+});
+
+test('restaurar por cima de dados existentes pede confirmação', async ({ page }) => {
+  await lancar(page, { valor: '500', desc: 'Atual' });
+  await page.locator('summary', { hasText: 'Backup dos dados' }).click();
+  const backup = { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'meus-gastos', gastos: [{ id: 'z1', tipo: 'gasto', valor: 777, forma: 'debito', data: '2026-12-01', cat: 'Outros' }, { id: 'ruim', tipo: 'gasto', valor: -5 }] })) };
+  await page.locator('#restaurar').setInputFiles(backup);
+  await expect(page.locator('#toasttxt')).toContainText('Escolha o arquivo de novo para confirmar');
+  await expect(page.locator('#total')).toHaveText('R$ 5,00');
+  await page.locator('#restaurar').setInputFiles(backup);
+  await expect(page.locator('#toasttxt')).toHaveText('1 gastos restaurados. 1 itens inválidos foram ignorados.');
+  await expect(page.locator('#total')).toHaveText('R$ 7,77');
+});
+
+test('navega entre meses e volta para o atual', async ({ page }) => {
+  await expect(page.locator('#hoje')).toBeHidden();
+  await page.locator('#prev').click();
+  await expect(page.locator('#mlabel')).toHaveText('Novembro de 2026');
+  await expect(page.locator('#data')).toHaveValue('2026-11-01');
+  await expect(page.locator('#hoje')).toBeVisible();
+  await page.locator('#hoje').click();
+  await expect(page.locator('#data')).toHaveValue('2026-12-06');
+});
+
+test('dica de instalar aparece só no celular e some ao tocar em Entendi', async ({ page, isMobile }) => {
+  if (!isMobile) {
+    await expect(page.locator('#instalar')).toBeHidden();
+    return;
+  }
+  await expect(page.locator('#instalar')).toBeVisible();
+  await page.locator('#instalar-fechar').click();
+  await page.reload();
+  await expect(page.locator('#instalar')).toBeHidden();
+});
+
+test('nenhum erro no console e nenhuma conexão externa', async ({ page }) => {
+  const erros = [];
+  const externos = [];
+  page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  page.on('pageerror', (e) => erros.push(String(e)));
+  page.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1:4173')) externos.push(r.url()); });
+  await page.reload();
+  await lancar(page, { valor: '100' });
+  expect(erros).toEqual([]);
+  expect(externos).toEqual([]);
+});
