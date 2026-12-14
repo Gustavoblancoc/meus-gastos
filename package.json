@@ -17,7 +17,7 @@
   "author": "Gustavo Blanco (https://github.com/Gustavoblancoc)",
   "license": "MIT",
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@tesseract.js-data/por": "^1.0.0",
     "jsqr": "^1.4.0",
     "tesseract.js": "^7.0.0"
